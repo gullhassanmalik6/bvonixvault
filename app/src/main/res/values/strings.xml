@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Secure Vault</string>
+    <string name="app_lock_service_name">Secure Vault app lock</string>
+    <string name="app_lock_service_description">Lets Secure Vault notice which app you open so it can ask for your fingerprint, phone lock or master password first, for the apps you chose to lock. It can only see the name of the app in front. It cannot read what is on your screen, and Secure Vault has no internet access.</string>
+</resources>
