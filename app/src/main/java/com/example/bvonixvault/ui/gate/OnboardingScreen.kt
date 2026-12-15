@@ -1,5 +1,9 @@
 package com.example.bvonixvault.ui.gate
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,9 +20,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -68,7 +78,11 @@ fun OnboardingScreen(
                 .fillMaxWidth()
                 .height(140.dp)
                 .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.vault.hero),
+                .background(
+                    Brush.linearGradient(
+                        listOf(MaterialTheme.vault.hero, MaterialTheme.vault.heroGradientEnd),
+                    ),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -94,6 +108,13 @@ fun OnboardingScreen(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+        var benefitsVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { benefitsVisible = true }
+        AnimatedVisibility(
+            visible = benefitsVisible,
+            enter = fadeIn(animationSpec = tween(450)) +
+                slideInVertically(animationSpec = tween(450)) { it / 8 },
+        ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             benefits.forEach { benefit ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -116,6 +137,7 @@ fun OnboardingScreen(
                     }
                 }
             }
+        }
         }
         Spacer(Modifier.height(4.dp))
         VaultPrimaryButton(text = "Get started", onClick = onGetStarted)

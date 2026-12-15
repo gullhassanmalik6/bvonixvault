@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -8,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.bvonixvault"
+    namespace = "com.gullhassanmalik.bvonixvault"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -16,19 +18,43 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.bvonixvault"
+        applicationId = "com.gullhassanmalik.bvonixvault"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing is read from keystore.properties in the project root
+    // (gitignored, never committed). See keystore.properties.example.
+    // Without that file the release build stays unsigned, which is fine for
+    // local checks but cannot be uploaded to Play.
+    val keystorePropertiesFile = rootProject.file("keystore.properties")
+    val keystoreProperties = Properties().apply {
+        if (keystorePropertiesFile.exists()) {
+            keystorePropertiesFile.inputStream().use { load(it) }
+        }
+    }
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
+            }
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }

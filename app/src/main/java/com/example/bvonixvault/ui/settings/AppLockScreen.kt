@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +74,7 @@ fun AppLockScreen(
     val locked by viewModel.locked.collectAsStateWithLifecycle()
     val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
     var serviceOn by remember { mutableStateOf(isAppLockServiceOn(context)) }
+    var showAccessibilityConsent by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     // Coming back from Android's settings, check again whether the service was turned on.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { serviceOn = isAppLockServiceOn(context) }
@@ -107,10 +110,9 @@ fun AppLockScreen(
                         )
                         VaultPrimaryButton(
                             text = "Open Accessibility settings",
-                            onClick = {
-                                viewModel.expectExternalScreen()
-                                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            },
+                            // Play policy: prominent disclosure + affirmative consent
+                            // before sending the user to enable the service.
+                            onClick = { showAccessibilityConsent = true },
                         )
                     }
                     if (serviceOn) {
@@ -174,6 +176,43 @@ fun AppLockScreen(
                 }
             }
         }
+    }
+}
+
+    if (showAccessibilityConsent) {
+        AlertDialog(
+            onDismissRequest = { showAccessibilityConsent = false },
+            title = { Text("Before you turn on app lock") },
+            text = {
+                Text(
+                    "Secure Vault uses Android's Accessibility service for one thing only: " +
+                        "noticing the name (package) of the app that comes to the front, so it can " +
+                        "ask for your fingerprint, phone lock or master password before an app you " +
+                        "chose to lock is used.\n\n" +
+                        "It cannot read what is on your screen, what you type, or the contents of " +
+                        "other apps. The name of the app in front is checked on this phone only, " +
+                        "is not recorded as a history, and is never shared. Secure Vault has no " +
+                        "internet permission, so nothing can be uploaded.\n\n" +
+                        "App lock is optional. You can turn the service off at any time in " +
+                        "Android's Accessibility settings.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showAccessibilityConsent = false
+                        viewModel.expectExternalScreen()
+                        context.startActivity(
+                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    },
+                ) { Text("I understand, continue") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccessibilityConsent = false }) { Text("Not now") }
+            },
+        )
     }
 }
 

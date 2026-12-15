@@ -149,7 +149,10 @@ Key encrypted files live under `Context.noBackupFilesDir` (not included in Andro
 - **Fingerprint unlock:** any fingerprint enrolled on the phone can unlock; adding a new fingerprint may invalidate the biometric key.
 - **Lock other apps:** not a hard security boundary; someone with the unlocked phone can disable the Accessibility service. Locked apps may flash briefly before the cover appears.
 - **Gallery original removal:** works for items imported via the in-app gallery path on Android 11+; Photo Picker items usually cannot be deleted by the app; Android always shows its own delete confirmation.
-- **Not Play-store release-ready yet:** application id is still `com.example.bvonixvault`, R8 is off, and store listing / privacy policy work remains.
+- **Play release:** application id `com.gullhassanmalik.bvonixvault`, version 1.0.0, R8
+  optimization on for release. See `LAUNCH_AUDIT.md`, `PRIVACY_POLICY.md` and
+  `PLAY_STORE_LISTING.md`. Release signing is read from a gitignored
+  `keystore.properties` (see `keystore.properties.example`).
 
 ---
 
