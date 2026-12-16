@@ -19,8 +19,11 @@
         </intent>
     </queries>
 
+    <!-- applicationId/namespace is com.gullhassanmalik.bvonixvault; the Kotlin source
+         package is still com.example.bvonixvault, so component names below are fully
+         qualified. Renaming the source package is cosmetic and can be done later. -->
     <application
-        android:name=".SecureVaultApplication"
+        android:name="com.example.bvonixvault.SecureVaultApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -28,9 +31,10 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/Theme.BvonixVault">
         <activity
-            android:name=".MainActivity"
+            android:name="com.example.bvonixvault.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -39,15 +43,15 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".applock.AppLockActivity"
+            android:name="com.example.bvonixvault.applock.AppLockActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="com.example.bvonixvault.applock"
+            android:taskAffinity="com.gullhassanmalik.bvonixvault.applock"
             android:windowSoftInputMode="adjustResize" />
 
         <service
-            android:name=".applock.AppLockService"
+            android:name="com.example.bvonixvault.applock.AppLockService"
             android:exported="true"
             android:label="@string/app_lock_service_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
