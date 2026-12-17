@@ -1,6 +1,6 @@
 # Secure Vault (BvonixVault)
 
-A privacy-first, **local-first** Android vault for personal data: records, notes, documents, and photos/videos. Everything is encrypted on the device. The app has **no internet permission**, so it cannot upload your data anywhere by itself.
+A privacy-first, **local-first** Android vault for personal data: records, notes, documents, and photos/videos. Everything is encrypted on the device. The vault works fully offline. **Internet is used only if you opt in to Google Drive backups**, which upload encrypted `.svbackup` files only.
 
 > Secure Vault is designed to reduce risk. It is **not** claimed to be hack-proof, unbreakable, or “100% secure.”
 

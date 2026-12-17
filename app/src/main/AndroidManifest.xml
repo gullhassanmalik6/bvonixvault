@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Optional Google Drive backups only. The vault works fully offline without Drive. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Lets the vault ask for your fingerprint. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
@@ -16,6 +19,12 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Google Sign-In / Drive authorization (needed on Android 11+ package visibility). -->
+        <package android:name="com.google.android.gms" />
+        <package android:name="com.android.vending" />
+        <intent>
+            <action android:name="com.google.android.gms.auth.api.signin.service.START" />
         </intent>
     </queries>
 

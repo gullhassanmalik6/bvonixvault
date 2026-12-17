@@ -47,9 +47,9 @@ private data class Benefit(val title: String, val body: String)
 private val benefits = listOf(
     Benefit("Under your control", "Nothing leaves your device unless you choose to export it."),
     Benefit("Encrypted by default", "Records are locked with a key that only your master password can open."),
-    Benefit("No account required", "No sign-up and no email. The app has no internet permission."),
+    Benefit("No account required", "No sign-up and no email. Internet is optional, only for Google Drive backups you start."),
     Benefit("Optional backup", "Save an encrypted backup file whenever you want, and keep it where you choose."),
-    Benefit("Local-first", "Everything works offline."),
+    Benefit("Local-first", "The vault works fully offline."),
 )
 
 @Composable

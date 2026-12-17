@@ -182,12 +182,16 @@ fun SecuritySettingsScreen(
     LaunchedEffect(Unit) { viewModel.refreshFingerprint() }
     val hasRecoveryKey by viewModel.hasRecoveryKey.collectAsStateWithLifecycle()
     val recovery by viewModel.recovery.collectAsStateWithLifecycle()
+    val passwordChange by viewModel.passwordChange.collectAsStateWithLifecycle()
 
     Page(
         title = "Security",
         onBack = onBack,
-        toast = fingerprint.message,
-        onToastDismiss = viewModel::clearFingerprintMessage,
+        toast = fingerprint.message ?: passwordChange.message,
+        onToastDismiss = {
+            viewModel.clearFingerprintMessage()
+            viewModel.clearPasswordChangeMessage()
+        },
     ) {
         SectionHeader("Always on")
         VaultCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
@@ -207,8 +211,8 @@ fun SecuritySettingsScreen(
             )
             VaultDivider()
             AlwaysOnRow(
-                title = "No network access",
-                subtitle = "The app has no internet permission, so your data can't be sent anywhere by it.",
+                title = "Offline by default",
+                subtitle = "No account is required. Internet is used only if you opt in to Google Drive backups.",
             )
         }
 
@@ -295,13 +299,13 @@ fun SecuritySettingsScreen(
             )
         }
 
-        SectionHeader("Not available yet")
+        SectionHeader("Master password")
         VaultCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
             SettingRow(
                 title = "Change master password",
-                subtitle = "Not available in this version.",
+                subtitle = "Updates the password that unlocks this vault. Your data is not erased.",
                 leading = VaultIcons.Key,
-                trailing = { StatusChip(text = "Soon") },
+                onClick = { viewModel.askChangePassword(true) },
             )
         }
 
@@ -434,6 +438,14 @@ fun SecuritySettingsScreen(
             },
         )
     }
+    if (passwordChange.visible) {
+        ChangePasswordDialog(
+            busy = passwordChange.busy,
+            error = passwordChange.error,
+            onConfirm = viewModel::changeMasterPassword,
+            onDismiss = { viewModel.askChangePassword(false) },
+        )
+    }
     if (askRecoveryPassword && recovery.code == null) {
         RecoveryPasswordDialog(
             replacing = hasRecoveryKey,
@@ -556,7 +568,7 @@ fun StorageSettingsScreen(
                 StatusChip(text = "Optional")
             }
             Text(
-                "Not available in this version. Secure Vault works fully without it.",
+                "Optional encrypted backups. Connect from Backup & Restore. Only ciphertext is uploaded.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -94,7 +94,7 @@ Not started. R8 is off. The application id is still `com.example`. There is no p
 | Readable export with confirmation | Implemented as JSON, CSV or TXT after a confirmation dialog |
 | Failed restore preserves data | Implemented. A restore decrypts and checks the whole file first. Nothing is written until the user confirms merge or replace. |
 | Auto-lock | Implemented. Choices from immediately to never, default 5 minutes. File pickers do not trigger it. |
-| Change master password, Google Drive | Not available. Shown as such in the UI. |
+| Change master password, Google Drive | Implemented. Drive is opt-in; only encrypted backups go to the app-data folder. |
 | Automated tests | Written for crypto, password setup, the data codec, the encrypted stores, backups and readable export. See the test run recorded below. |
 | Limitations documented | This set of documents |
 | No application server | Met |

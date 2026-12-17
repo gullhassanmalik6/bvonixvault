@@ -105,7 +105,7 @@ fun AppLockScreen(
                             title = "One permission is needed",
                             text = "Android only lets an app react when another app opens through an Accessibility service. " +
                                 "Turn on \"Secure Vault app lock\" in Accessibility settings. It can only see the name of the app " +
-                                "that is in front. It can't read your screen, and the app has no internet access. " +
+                                "that is in front. It can't read your screen. " +
                                 "If Android says the setting is restricted, open this app's info page, tap the three dots and choose Allow restricted settings.",
                         )
                         VaultPrimaryButton(
@@ -177,7 +177,6 @@ fun AppLockScreen(
             }
         }
     }
-}
 
     if (showAccessibilityConsent) {
         AlertDialog(
@@ -191,8 +190,8 @@ fun AppLockScreen(
                         "chose to lock is used.\n\n" +
                         "It cannot read what is on your screen, what you type, or the contents of " +
                         "other apps. The name of the app in front is checked on this phone only, " +
-                        "is not recorded as a history, and is never shared. Secure Vault has no " +
-                        "internet permission, so nothing can be uploaded.\n\n" +
+                        "is not recorded as a history, and is never shared. App lock itself does " +
+                        "not use the internet.\n\n" +
                         "App lock is optional. You can turn the service off at any time in " +
                         "Android's Accessibility settings.",
                 )

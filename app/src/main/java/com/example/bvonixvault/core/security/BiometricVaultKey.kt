@@ -75,7 +75,9 @@ class BiometricVaultKey @Inject constructor(
     fun canUnlock(): Boolean = isEnabled() && status() == BiometricStatus.Available
 
     /** Makes a new Keystore key (replacing any old one) and returns a cipher ready to wrap the database key. */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
     fun newEncryptCipher(): Cipher {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) { "Fingerprint unlock needs Android 11 or newer." }
         deleteKey()
         val spec = KeyGenParameterSpec.Builder(
             ALIAS,

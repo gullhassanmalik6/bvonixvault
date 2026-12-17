@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
@@ -18,6 +19,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.gullhassanmalik.bvonixvault.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,8 @@ import javax.inject.Inject
  * This is an accessibility service because it is the only way Android lets an app react the moment
  * another app opens. It is configured to receive window-change events only and cannot read what is
  * on screen (see res/xml/app_lock_service.xml). All it learns is the name of the app in front.
- * Nothing is recorded or sent anywhere, and the app has no internet permission.
+ * Nothing from app lock is recorded or sent anywhere. Internet is only used if the user opts in
+ * to Google Drive backups elsewhere in the app.
  *
  * The cover is a plain full-screen window that an accessibility service is allowed to draw, so it
  * appears at once and does not depend on the phone letting an app start screens from the background.
@@ -58,7 +61,13 @@ class AppLockService : AccessibilityService() {
                 hideCover()
             }
         }
-        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(receiver, filter)
+        }
         screenOffReceiver = receiver
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope.launch {
@@ -130,7 +139,7 @@ class AppLockService : AccessibilityService() {
         val pm = packageManager
         @Suppress("DEPRECATION")
         val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(target, 0)).toString() }
-            .getOrDefault("This app")
+            .getOrDefault(getString(R.string.app_lock_cover_default_label))
         val icon = runCatching { pm.getApplicationIcon(target) }.getOrNull()
 
         val root = object : FrameLayout(this) {
@@ -143,7 +152,7 @@ class AppLockService : AccessibilityService() {
                 return super.dispatchKeyEvent(event)
             }
         }
-        root.setBackgroundColor(Color.parseColor("#0F172A"))
+        root.setBackgroundColor(0xFF0F172A.toInt())
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -157,7 +166,7 @@ class AppLockService : AccessibilityService() {
         }
         column.addView(
             TextView(this).apply {
-                text = "$label is locked"
+                text = getString(R.string.app_lock_cover_title, label)
                 setTextColor(Color.WHITE)
                 textSize = 22f
                 gravity = Gravity.CENTER
@@ -166,8 +175,8 @@ class AppLockService : AccessibilityService() {
         )
         column.addView(
             TextView(this).apply {
-                text = "Secure Vault is keeping this app closed until you prove it's you."
-                setTextColor(Color.parseColor("#CBD5E1"))
+                setText(R.string.app_lock_cover_body)
+                setTextColor(0xFFCBD5E1.toInt())
                 textSize = 15f
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, dp(24))
@@ -175,13 +184,13 @@ class AppLockService : AccessibilityService() {
         )
         column.addView(
             Button(this).apply {
-                text = "Unlock"
+                setText(R.string.app_lock_cover_unlock)
                 setOnClickListener { startActivity(AppLockActivity.intent(this@AppLockService, target)) }
             },
         )
         column.addView(
             Button(this).apply {
-                text = "Go to home screen"
+                setText(R.string.app_lock_cover_home)
                 setOnClickListener { performGlobalAction(GLOBAL_ACTION_HOME) }
             },
         )

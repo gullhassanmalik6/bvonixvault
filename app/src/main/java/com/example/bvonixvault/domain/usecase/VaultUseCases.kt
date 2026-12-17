@@ -272,6 +272,7 @@ class EnableBiometricUseCase @Inject constructor(
     suspend fun prepare(password: CharArray): javax.crypto.Cipher? = withContext(Dispatchers.Default) {
         cancel()
         try {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return@withContext null
             val key = keys.unlock(password.copyOf())
             try {
                 val cipher = biometric.newEncryptCipher()
@@ -314,5 +315,51 @@ class EnableBiometricUseCase @Inject constructor(
     fun abandon() {
         cancel()
         biometric.disable()
+    }
+}
+sealed interface ChangePasswordResult {
+    data object Done : ChangePasswordResult
+    data object WrongCurrent : ChangePasswordResult
+    data class Rejected(val reason: com.example.bvonixvault.domain.model.PasswordRejection) : ChangePasswordResult
+    data object Failed : ChangePasswordResult
+}
+
+/**
+ * Changes the master password while the vault is open. The current password is checked first.
+ * Fingerprint unlock is turned off afterwards (it was wrapped under the old password path for
+ * enrollment), and must be turned on again. The recovery key still opens the same vault key.
+ */
+class ChangeMasterPasswordUseCase @Inject constructor(
+    private val keys: VaultKeyRepository,
+    private val biometric: com.example.bvonixvault.core.security.BiometricVaultKey,
+    private val policy: MasterPasswordPolicy,
+) {
+    suspend operator fun invoke(
+        currentPassword: CharArray,
+        newPassword: CharArray,
+        confirmation: CharArray,
+    ): ChangePasswordResult = withContext(Dispatchers.Default) {
+        var databaseKey: ByteArray? = null
+        try {
+            val rejection = policy.rejection(newPassword, confirmation)
+            if (rejection != null) return@withContext ChangePasswordResult.Rejected(rejection)
+            databaseKey = try {
+                keys.unlock(currentPassword.copyOf())
+            } catch (_: InvalidCredentialException) {
+                return@withContext ChangePasswordResult.WrongCurrent
+            }
+            keys.replacePassword(databaseKey, newPassword.copyOf())
+            biometric.disable()
+            ChangePasswordResult.Done
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (_: Exception) {
+            ChangePasswordResult.Failed
+        } finally {
+            currentPassword.wipe()
+            newPassword.wipe()
+            confirmation.wipe()
+            databaseKey?.wipe()
+        }
     }
 }

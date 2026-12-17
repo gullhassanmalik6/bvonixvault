@@ -70,3 +70,8 @@ described in the release notes.
 ## Contact
 
 Questions about this policy: <!-- TODO(Gul): add a public contact email before publishing -->
+
+
+## Optional Google Drive
+
+If you connect Google Drive, Secure Vault uploads only encrypted backup files into this app's private Drive app-data folder. Google does not receive your master password, recovery key, or unlocked vault contents. You can disconnect at any time. The vault works without Drive.
