@@ -1,23 +1,26 @@
 package com.example.bvonixvault.ui.gate
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,29 +32,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.bvonixvault.domain.model.ThemeMode
 import com.example.bvonixvault.ui.components.LogoTile
 import com.example.bvonixvault.ui.components.ScreenColumn
 import com.example.bvonixvault.ui.components.VaultIcon
 import com.example.bvonixvault.ui.components.VaultIcons
 import com.example.bvonixvault.ui.components.VaultPrimaryButton
-import com.example.bvonixvault.ui.components.VaultSecondaryButton
 import com.example.bvonixvault.ui.components.VaultTextButton
+import com.example.bvonixvault.ui.theme.Navy900
+import com.example.bvonixvault.ui.theme.SecureVaultTheme
+import com.example.bvonixvault.ui.theme.Teal700
 import com.example.bvonixvault.ui.theme.vault
 
-private data class Benefit(val title: String, val body: String)
+private data class BenefitPill(val icon: ImageVector, val text: String)
 
-private val benefits = listOf(
-    Benefit("Under your control", "Nothing leaves your device unless you choose to export it."),
-    Benefit("Encrypted by default", "Records are locked with a key that only your master password can open."),
-    Benefit("No account required", "No sign-up and no email. The app has no internet permission."),
-    Benefit("Optional backup", "Save an encrypted backup file whenever you want, and keep it where you choose."),
-    Benefit("Local-first", "Everything works offline."),
+private val benefitPills = listOf(
+    BenefitPill(VaultIcons.Lock, "AES-256-GCM encryption, Argon2id key"),
+    // Short on purpose (Figma fix): the longer "No internet permission. No accounts,
+    // no ads" clipped at the pill's right edge.
+    BenefitPill(VaultIcons.Globe, "No internet. No accounts, no ads"),
+    BenefitPill(VaultIcons.Fingerprint, "Fingerprint unlock and a recovery key"),
 )
 
+private val PillTile = Color(0xFFE3F3F0)
+
+/** The welcome screen is always dark, like the splash and unlock screens (Figma 01). */
 @Composable
 fun OnboardingScreen(
     onGetStarted: () -> Unit,
@@ -59,104 +70,123 @@ fun OnboardingScreen(
     onLearnAboutSecurity: () -> Unit = {},
     onPrivacyOverview: () -> Unit = {},
 ) {
-    ScreenColumn(modifier = Modifier.safeDrawingPadding()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LogoTile(size = 32.dp, container = MaterialTheme.colorScheme.onBackground, tint = MaterialTheme.colorScheme.background)
-            Text(
-                text = "  Secure Vault",
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
+    SecureVaultTheme(themeMode = ThemeMode.Dark) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp)
-                .clip(MaterialTheme.shapes.large)
+                .fillMaxSize()
                 .background(
                     Brush.linearGradient(
                         listOf(MaterialTheme.vault.hero, MaterialTheme.vault.heroGradientEnd),
                     ),
-                ),
-            contentAlignment = Alignment.Center,
+                )
+                .safeDrawingPadding(),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                VaultIcon(VaultIcons.ShieldCheck, tint = MaterialTheme.vault.heroAccent, size = 64.dp)
-                VaultIcon(VaultIcons.Phone, tint = MaterialTheme.vault.onHero, size = 64.dp)
-            }
-        }
-        Text(
-            text = "Your data stays yours.",
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { heading() },
-        )
-        Text(
-            text = "Secure Vault encrypts your private information and keeps it on this device.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        var benefitsVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { benefitsVisible = true }
-        AnimatedVisibility(
-            visible = benefitsVisible,
-            enter = fadeIn(animationSpec = tween(450)) +
-                slideInVertically(animationSpec = tween(450)) { it / 8 },
-        ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            benefits.forEach { benefit ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        VaultIcon(VaultIcons.Check, tint = MaterialTheme.colorScheme.onPrimary, size = 16.dp)
-                    }
-                    Column {
-                        Text(benefit.title, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            benefit.body,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            // Decorative circles, as in the Figma welcome screen.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 70.dp, y = (-50).dp)
+                    .size(190.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.vault.heroAccent.copy(alpha = 0.10f)),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .offset(x = (-60).dp, y = 70.dp)
+                    .size(170.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.vault.heroAccent.copy(alpha = 0.08f)),
+            )
+            ScreenColumn {
+                Spacer(Modifier.height(40.dp))
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    LogoTile(
+                        size = 88.dp,
+                        container = Color.White.copy(alpha = 0.10f),
+                        tint = MaterialTheme.vault.heroAccent,
+                    )
+                }
+                Text(
+                    text = "Secure Vault",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.vault.onHero,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { heading() },
+                )
+                Text(
+                    text = "Your passwords, notes, documents and photos \u2014 encrypted on this phone only.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.vault.onHeroVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                var pillsVisible by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { pillsVisible = true }
+                AnimatedVisibility(
+                    visible = pillsVisible,
+                    enter = fadeIn(animationSpec = tween(450)) +
+                        slideInVertically(animationSpec = tween(450)) { it / 8 },
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        benefitPills.forEach { pill -> BenefitPillRow(pill) }
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                VaultPrimaryButton(text = "Get started", onClick = onGetStarted)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    VaultTextButton(text = "Learn about security", onClick = onLearnAboutSecurity)
+                    Text(
+                        text = "\u00b7",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.vault.onHeroVariant,
+                    )
+                    VaultTextButton(text = "Privacy overview", onClick = onPrivacyOverview)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    VaultTextButton(text = "I already have a backup", onClick = onRestore)
+                }
+                Spacer(Modifier.height(16.dp))
             }
         }
-        }
-        Spacer(Modifier.height(4.dp))
-        VaultPrimaryButton(text = "Get started", onClick = onGetStarted)
-        VaultSecondaryButton(
-            text = "I already have a backup",
-            onClick = onRestore,
-            icon = VaultIcons.CloudUpload,
-        )
-        VaultSecondaryButton(
-            text = "Learn about security",
-            onClick = onLearnAboutSecurity,
-            icon = VaultIcons.Info,
-        )
+    }
+}
+
+@Composable
+private fun BenefitPillRow(pill: BenefitPill) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = Color.White,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            VaultTextButton(text = "Privacy overview", onClick = onPrivacyOverview)
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PillTile),
+                contentAlignment = Alignment.Center,
+            ) {
+                VaultIcon(pill.icon, tint = Teal700, size = 22.dp)
+            }
+            Text(
+                text = pill.text,
+                style = MaterialTheme.typography.titleSmall,
+                color = Navy900,
+            )
         }
-        Spacer(Modifier.height(16.dp))
     }
 }
