@@ -69,4 +69,4 @@ described in the release notes.
 
 ## Contact
 
-Questions about this policy: <!-- TODO(Gul): add a public contact email before publishing -->
+Questions about this policy: bvonixsolutions@gmail.com
