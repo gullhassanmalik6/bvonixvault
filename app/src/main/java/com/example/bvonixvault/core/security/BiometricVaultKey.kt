@@ -6,6 +6,7 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import androidx.annotation.RequiresApi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.security.KeyStore
@@ -75,6 +76,7 @@ class BiometricVaultKey @Inject constructor(
     fun canUnlock(): Boolean = isEnabled() && status() == BiometricStatus.Available
 
     /** Makes a new Keystore key (replacing any old one) and returns a cipher ready to wrap the database key. */
+    @RequiresApi(Build.VERSION_CODES.R)
     fun newEncryptCipher(): Cipher {
         deleteKey()
         val spec = KeyGenParameterSpec.Builder(
