@@ -35,7 +35,51 @@ class SettingsViewModel @Inject constructor(
     private val createRecoveryKey: com.example.bvonixvault.domain.usecase.CreateRecoveryKeyUseCase,
     private val biometricKey: com.example.bvonixvault.core.security.BiometricVaultKey,
     private val enableBiometric: com.example.bvonixvault.domain.usecase.EnableBiometricUseCase,
+    private val changePassword: com.example.bvonixvault.domain.usecase.ChangeMasterPasswordUseCase,
+    private val passwordPolicy: com.example.bvonixvault.domain.policy.MasterPasswordPolicy,
 ) : ViewModel() {
+    private val _passwordChange = MutableStateFlow(ChangePasswordUiState())
+    val passwordChange: StateFlow<ChangePasswordUiState> = _passwordChange.asStateFlow()
+
+    fun askChangePassword(ask: Boolean) {
+        _passwordChange.value = if (ask) ChangePasswordUiState(visible = true) else ChangePasswordUiState()
+    }
+
+    fun rejection(password: CharArray, confirmation: CharArray) = passwordPolicy.rejection(password, confirmation)
+
+    fun strength(password: CharArray) = passwordPolicy.strength(password)
+
+    fun changeMasterPassword(current: String, next: String, confirmation: String) {
+        if (_passwordChange.value.busy) return
+        _passwordChange.value = _passwordChange.value.copy(busy = true, error = null)
+        viewModelScope.launch {
+            val result = changePassword(current.toCharArray(), next.toCharArray(), confirmation.toCharArray())
+            _passwordChange.value = when (result) {
+                com.example.bvonixvault.domain.usecase.ChangePasswordResult.Done ->
+                    ChangePasswordUiState(message = "Master password updated. Turn fingerprint unlock on again if you use it.")
+                com.example.bvonixvault.domain.usecase.ChangePasswordResult.WrongCurrent ->
+                    ChangePasswordUiState(visible = true, error = "That current password is incorrect.")
+                is com.example.bvonixvault.domain.usecase.ChangePasswordResult.Rejected ->
+                    ChangePasswordUiState(visible = true, error = when (result.reason) {
+                        com.example.bvonixvault.domain.model.PasswordRejection.TooShort -> "Use at least 12 characters."
+                        com.example.bvonixvault.domain.model.PasswordRejection.TooLong -> "Use 128 characters or fewer."
+                        com.example.bvonixvault.domain.model.PasswordRejection.TooRepetitive -> "Do not use a single repeated character."
+                        com.example.bvonixvault.domain.model.PasswordRejection.Blocklisted -> "That password is too common for a vault."
+                        com.example.bvonixvault.domain.model.PasswordRejection.ConfirmationMismatch -> "The passwords do not match."
+                    })
+                com.example.bvonixvault.domain.usecase.ChangePasswordResult.Failed ->
+                    ChangePasswordUiState(visible = true, error = "The password could not be changed. Nothing was changed.")
+            }
+            if (result is com.example.bvonixvault.domain.usecase.ChangePasswordResult.Done) {
+                refreshFingerprint()
+            }
+        }
+    }
+
+    fun clearPasswordChangeMessage() {
+        _passwordChange.value = _passwordChange.value.copy(message = null)
+    }
+
     private val _fingerprint = MutableStateFlow(fingerprintNow())
     val fingerprint: StateFlow<FingerprintUiState> = _fingerprint.asStateFlow()
 
@@ -245,6 +289,14 @@ data class FingerprintUiState(
     val enabled: Boolean = false,
     val busy: Boolean = false,
     val askPassword: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+)
+
+/** UI state for changing the master password. */
+data class ChangePasswordUiState(
+    val visible: Boolean = false,
+    val busy: Boolean = false,
     val error: String? = null,
     val message: String? = null,
 )

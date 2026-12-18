@@ -105,6 +105,55 @@ fun RecoveryCodeDialog(code: String, onDone: () -> Unit) {
     }
 }
 
+/** Change the master password: current password, then the new one twice. */
+@Composable
+fun ChangePasswordDialog(
+    busy: Boolean,
+    error: String?,
+    onConfirm: (current: String, next: String, confirmation: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val currentState = rememberTextFieldState()
+    val nextState = rememberTextFieldState()
+    val confirmState = rememberTextFieldState()
+    val current = currentState.text.toString()
+    val next = nextState.text.toString()
+    val confirmation = confirmState.text.toString()
+    var revealed by remember { mutableStateOf(false) }
+    VaultDialog(
+        title = "Change master password",
+        onDismiss = onDismiss,
+        confirmLabel = if (busy) "Working\u2026" else "Update password",
+        confirmEnabled = current.isNotEmpty() && next.isNotEmpty() && confirmation.isNotEmpty() && !busy,
+        onConfirm = { onConfirm(current, next, confirmation) },
+    ) {
+        DialogText(
+            "Your records stay as they are. Fingerprint unlock is turned off and must be set up again. " +
+                "Your recovery key still works.",
+        )
+        VaultSecureField(
+            state = currentState,
+            label = "Current master password",
+            revealed = revealed,
+            onToggleReveal = { revealed = !revealed },
+        )
+        VaultSecureField(
+            state = nextState,
+            label = "New master password",
+            revealed = revealed,
+            onToggleReveal = { revealed = !revealed },
+        )
+        VaultSecureField(
+            state = confirmState,
+            label = "Confirm new password",
+            revealed = revealed,
+            onToggleReveal = { revealed = !revealed },
+            isError = error != null,
+            supportingText = error,
+        )
+    }
+}
+
 /** Asks for the master password before fingerprint unlock is turned on. */
 @Composable
 fun FingerprintPasswordDialog(

@@ -14,6 +14,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,13 +51,21 @@ fun BackupScreen(
     onOpenRestore: () -> Unit,
     onOpenImportExport: () -> Unit,
     viewModel: BackupViewModel = hiltViewModel(),
+    driveViewModel: DriveBackupViewModel = hiltViewModel(),
 ) {
     val vault by viewModel.vault.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     var askPassphrase by rememberSaveable { mutableStateOf(false) }
     var includeMedia by rememberSaveable { mutableStateOf(false) }
     val backupProgress by viewModel.backupProgress.collectAsStateWithLifecycle()
+    val driveState by driveViewModel.state.collectAsStateWithLifecycle()
     var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(driveState.message) {
+        driveState.message?.let {
+            toast = it
+            driveViewModel.clearMessage()
+        }
+    }
 
     val saver = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
@@ -71,7 +80,7 @@ fun BackupScreen(
     Page(
         title = "Backup & Restore",
         toast = toast,
-        onToastDismiss = { toast = null },
+        onToastDismiss = { toast = null; driveViewModel.clearMessage() },
     ) {
         if (busy) {
             Text(
@@ -132,7 +141,7 @@ fun BackupScreen(
                     "and your master password can't bring it back. A backup file kept outside the app is the only way to " +
                     "get your records back. On a fresh install, choose \u201cI already have a backup\u201d.",
             )
-            GoogleDriveCard()
+            DriveBackupSection(snapshot = snapshot, onOpenRestore = onOpenRestore)
             SectionHeader("Backup history")
             if (snapshot.backups.isEmpty()) {
                 Text(
@@ -210,24 +219,6 @@ private fun StatusCard(last: BackupEntry?) {
             text = "${formatDateTime(last.createdAt)} \u00b7 ${last.fileName}",
             icon = if (last.verified) VaultIcons.CheckCircle else VaultIcons.Warning,
         )
-    }
-}
-
-@Composable
-private fun GoogleDriveCard() {
-    VaultCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(VaultIcons.CloudCheck)
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Google Drive", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Not available in this version. Secure Vault works fully without it.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            StatusChip(text = "Optional")
-        }
     }
 }
 

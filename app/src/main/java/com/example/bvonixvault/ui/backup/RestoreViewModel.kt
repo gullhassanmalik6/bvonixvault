@@ -65,6 +65,7 @@ data class RestoreState(
 
 @HiltViewModel
 class RestoreViewModel @Inject constructor(
+    private val pendingRestore: com.example.bvonixvault.data.drive.PendingRestoreUri,
     @param:ApplicationContext private val context: Context,
     private val repository: VaultRepository,
     private val codec: BackupCodec,
@@ -72,6 +73,10 @@ class RestoreViewModel @Inject constructor(
 ) : ViewModel() {
     private val _state = MutableStateFlow(RestoreState())
     val state: StateFlow<RestoreState> = _state.asStateFlow()
+
+    init {
+        pendingRestore.take()?.let { onFileChosen(it) }
+    }
 
     private var fileBytes: ByteArray? = null
     private var restored: VaultSnapshot? = null
