@@ -1,18 +1,22 @@
 # Privacy Policy — Secure Vault
 
-Last updated: 15 December 2026
+Last updated: 18 December 2026
 
 Secure Vault (package `com.gullhassanmalik.bvonixvault`) is a local-first
 Android vault developed by Gul Hassan Malik. This policy describes what the
-app does with your information. The short version: **your data stays on your
-phone.**
+app does with your information. The short version: **your vault lives on your
+phone, encrypted — and nothing leaves it except an encrypted backup you
+choose to make.**
 
-## No internet access
+## Internet access — only for optional Drive backups
 
-Secure Vault does **not** request the Android internet permission. The app
-cannot connect to the internet, has no servers, no accounts, no analytics, no
-advertising, and no third-party tracking SDKs. Nothing you put in the vault is
-uploaded anywhere by the app.
+Secure Vault is local-first: the vault itself works entirely on your device,
+and the app has no servers of its own, no analytics, no advertising, and no
+third-party tracking SDKs. The app requests the Android internet permission
+for exactly one purpose: the **optional** Google Drive backup described
+below. If you never connect Google Drive, the app never uses the internet.
+There is no account to sign up for with us — Drive backup uses your own
+Google account, only if you choose to connect it.
 
 ## Data stored on your device
 
@@ -22,14 +26,19 @@ a key derived from your master password (Argon2id) and protected with the
 Android Keystore. Android cloud backup and device-to-device transfer of the
 app's data are disabled.
 
-The only way data leaves the app is when **you** explicitly export it, for
-example by creating an encrypted `.svbackup` backup file or a readable export
-and choosing where to save or share it. You control those files; whoever has
-an encrypted backup still needs your backup passphrase/master password to open
-it. A readable export is not encrypted — keep it somewhere safe.
+Data leaves the app only when **you** send it out: by creating an encrypted
+`.svbackup` backup file or a readable export and choosing where to save or
+share it, or by using the optional Google Drive backup described below, which
+uploads an encrypted backup file to your own Google Drive account. You
+control those files; whoever has an encrypted backup still needs your backup
+passphrase/master password to open it. A readable export is not encrypted —
+keep it somewhere safe.
 
 ## Permissions and why they are used
 
+- **Internet (`INTERNET`)** — used only for the optional Google Drive backup
+  described below. If you never connect Google Drive, the app makes no
+  network connections.
 - **Fingerprint / biometric (`USE_BIOMETRIC`)** — optional unlock with your
   fingerprint. Biometric matching is done by Android; the app never sees or
   stores your fingerprint.
@@ -37,8 +46,8 @@ it. A readable export is not encrypted — keep it somewhere safe.
   `READ_EXTERNAL_STORAGE` on Android 12 and older)** — only so you can pick
   photos/videos from your gallery to move into the vault, and optionally
   remove the originals afterwards (Android asks you to confirm any deletion).
-  Media is copied into the encrypted vault on the same device; it is not
-  uploaded.
+  Media is copied into the encrypted vault on the same device; importing
+  never uploads anything.
 - **Accessibility service (optional, "Lock other apps")** — if you turn this
   feature on, the service receives window-change events only, so the app can
   notice the name (package) of the app that comes to the front and ask for
@@ -51,8 +60,11 @@ it. A readable export is not encrypted — keep it somewhere safe.
 
 ## Data collection and sharing
 
-Secure Vault does not collect, transmit, sell, or share personal data. There
-is no developer access to your vault contents. If you forget your master
+Secure Vault does not collect, sell, or share personal data, and we never
+receive your vault contents. The only transmission the app ever makes is the
+optional Google Drive backup you start yourself, and that sends only an
+encrypted backup file to your own Google account — we have no access to it.
+There is no developer access to your vault contents. If you forget your master
 password and your recovery key, your data cannot be recovered by us — by
 design, we have no copy and no back door.
 
@@ -72,6 +84,13 @@ described in the release notes.
 Questions about this policy: bvonixsolutions@gmail.com
 
 
-## Optional Google Drive
+## Optional Google Drive backup
 
-If you connect Google Drive, Secure Vault uploads only encrypted backup files into this app's private Drive app-data folder. Google does not receive your master password, recovery key, or unlocked vault contents. You can disconnect at any time. The vault works without Drive.
+Google Drive backup is optional and off until you connect it. If you connect
+Google Drive, Secure Vault uploads only backup files that are encrypted on
+your device first, into this app's private Drive app-data folder (the
+`drive.appdata` scope, which other apps cannot see). Backups are uploaded
+only when you start one. Google does not receive your master password,
+recovery key, or unlocked vault contents — without your backup passphrase,
+an uploaded backup cannot be opened. You can disconnect Drive and delete
+Drive backups at any time. The vault works fully without Drive.

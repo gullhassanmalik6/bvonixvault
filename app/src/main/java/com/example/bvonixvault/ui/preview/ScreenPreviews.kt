@@ -352,7 +352,7 @@ private fun SecurityPreview() {
             VaultCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
                 SettingRow(title = "Vault encryption", subtitle = "AES-256-GCM", trailing = { StatusChip(text = "On", tone = Tone.Success) })
                 VaultDivider()
-                SettingRow(title = "No network access", subtitle = "No internet permission", trailing = { StatusChip(text = "On", tone = Tone.Success) })
+                SettingRow(title = "Network use", subtitle = "Only for optional Google Drive backups", trailing = { StatusChip(text = "On", tone = Tone.Success) })
             }
             SectionHeader("Optional protections")
             VaultCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {

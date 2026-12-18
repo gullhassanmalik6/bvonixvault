@@ -53,8 +53,8 @@ private fun sectionsFor(kind: SecurityInfoKind): List<InfoSection> = when (kind)
         ),
         InfoSection(
             VaultIcons.Lock,
-            "No internet permission",
-            "The app cannot send your records anywhere over the network. Files leave the app only when you export or back up.",
+            "Internet only for Drive backups",
+            "Your records stay on this device. The only network use is the optional Google Drive backup: if you connect Drive and start a backup, the app uploads a backup file that was encrypted on this device first. Nothing else is sent anywhere.",
         ),
         InfoSection(
             VaultIcons.Folder,

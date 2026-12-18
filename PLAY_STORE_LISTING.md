@@ -12,17 +12,18 @@ Note the in-app name is currently "Secure Vault" (`app_name`).
 
 ## Short description (max 80 chars)
 
-`Encrypted vault for passwords, notes, documents, photos. Works fully offline.` (79)
+`Encrypted vault for passwords, notes, documents, photos. Local-first, no ads.` (77)
 
 ## Full description (max 4000 chars)
 
 Secure Vault keeps your private records, notes, documents, photos and videos
-in one encrypted vault on your phone — and only on your phone.
+in one encrypted vault on your phone.
 
-The app has **no internet permission**. It cannot upload your data anywhere,
-has no account to sign up for, no ads, and no analytics. Everything is
-encrypted on the device with AES-256-GCM, with a key derived from your master
-password using Argon2id and protected by the Android Keystore.
+The vault is local-first: there is no account to sign up for, no ads, and no
+analytics, and your data is never uploaded anywhere unless you choose to back
+it up. Everything is encrypted on the device with AES-256-GCM, with a key
+derived from your master password using Argon2id and protected by the Android
+Keystore.
 
 **What you can store**
 • Passwords and private records, organised in categories you create
@@ -48,14 +49,17 @@ Choose apps — for example your gallery — that must ask for your fingerprint,
 phone lock or master password before they open. To notice when a locked app
 comes to the front, Secure Vault uses an Android Accessibility service. It
 only sees the name of the app in front; it cannot read your screen, what you
-type, or the contents of other apps, and nothing is recorded or sent anywhere
-(the app has no internet access). This keeps casual snoopers out; it does not
+type, or the contents of other apps, and nothing about your app usage is
+recorded or sent anywhere — app lock itself never uses the internet. This
+keeps casual snoopers out; it does not
 encrypt the other apps' files, and someone who controls your unlocked phone
 could turn the service off.
 
 **Backups you control**
 Create an encrypted backup file and keep it wherever you like, then restore it
-on a fresh install. Photos and videos can be included in the encrypted backup
+on a fresh install. If you prefer, you can also keep that encrypted backup in
+your own Google Drive (optional, in the app's private Drive folder) and
+restore from there. Photos and videos can be included in the encrypted backup
 (off by default). A readable export is also available if you ever want your
 records in plain form — treat that file as sensitive.
 
@@ -75,17 +79,28 @@ Keep your recovery key somewhere safe.
 ## Data safety form answers
 
 - Does your app collect or share any of the required user data types? **No**
-  - Rationale: no internet permission; all data stays in on-device encrypted
-    storage; exports happen only when the user explicitly saves/shares a file.
-    The optional Accessibility service reads the foreground app's package name
+  - Rationale: all vault data stays in on-device encrypted storage and the
+    developer receives nothing. The only off-device transfer is the optional
+    Google Drive backup the user starts themselves, which sends an encrypted
+    backup file to the user's own Google Drive account (app-private folder) —
+    user-directed storage, not collection by, or sharing with, us. Exports
+    likewise happen only when the user explicitly saves/shares a file. The
+    optional Accessibility service reads the foreground app's package name
     on-device only, holds the most recent one in memory for a status line,
-    and transmits nothing.
+    and transmits nothing. (If Play's form treats the user-directed Drive
+    upload as a transfer to declare, declare exactly that — an encrypted
+    backup sent to the user's own cloud storage — rather than claiming no
+    data ever leaves the device.)
 - Is all of the user data collected by your app encrypted in transit?
-  N/A — no data is transmitted.
+  **Yes** — the only data ever transmitted is the optional Google Drive
+  backup, which is encrypted on the device with its own passphrase before
+  upload and sent over HTTPS. Nothing else leaves the device.
 - Do you provide a way for users to request that their data be deleted?
-  Data is only on the device: deleting items in the app, clearing app
-  storage, or uninstalling removes it. (Answer the form's deletion question
-  accordingly; there is no account to delete.)
+  Vault data lives on the device: deleting items in the app, clearing app
+  storage, or uninstalling removes it. Drive backups can be deleted from
+  inside the app (Backup & Restore → Google Drive) or from the user's own
+  Drive. There is no developer-side account or copy to delete. (Answer the
+  form's deletion question accordingly.)
 - Privacy policy URL: **required** — host `PRIVACY_POLICY.md` at a public URL
   (e.g. GitHub Pages / repo raw link) and add a contact email first.
 
@@ -104,7 +119,8 @@ Keep your recovery key somewhere safe.
      `TYPE_WINDOW_STATE_CHANGED` events only.
      `canRetrieveWindowContent=false`; no screen content, no text, no
      keystrokes. No recording of history (last-seen package kept in memory
-     only), no transmission (no internet permission), no sharing.
+     only); the Accessibility service transmits nothing and shares nothing
+     (app lock itself never uses the internet).
    - Prominent disclosure + consent: in-app banner on the App lock screen
      plus an explicit consent dialog ("Before you turn on app lock") with
      "I understand, continue" / "Not now" before opening Accessibility
@@ -140,8 +156,13 @@ Keep your recovery key somewhere safe.
   Families policy obligations). Not designed for children.
 - App access: reviewers need to get past the master-password gate — provide
   instructions in "App access" (e.g. "Create any master password on first
-  launch; no account exists. App lock is optional under Settings → Lock
-  other apps.") No test credentials exist because there is no account system.
+  launch; no account is required. App lock is optional under Settings → Lock
+  other apps. An optional Google Drive backup under Backup & Restore asks you
+  to sign in with your own Google account — that feature is optional and the
+  vault works fully without it.") No test credentials exist because there is
+  no account system of ours; the only sign-in is the optional Google sign-in
+  for Drive backup, which uses the reviewer's own Google account if they
+  choose to try it.
 - Release: upload an Android App Bundle (`.aab`) signed with the upload key;
   enrol in Play App Signing. versionCode 1, versionName 1.0.0.
 - Screenshots/feature graphic: **TODO(Gul)** — phone screenshots (min 2),
