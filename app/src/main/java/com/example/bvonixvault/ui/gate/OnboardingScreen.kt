@@ -52,12 +52,15 @@ import com.example.bvonixvault.ui.theme.vault
 
 private data class BenefitPill(val icon: ImageVector, val text: String)
 
-private val benefits = listOf(
-    Benefit("Under your control", "Nothing leaves your device unless you choose to export it."),
-    Benefit("Encrypted by default", "Records are locked with a key that only your master password can open."),
-    Benefit("No account required", "No sign-up and no email. Internet is optional, only for Google Drive backups you start."),
-    Benefit("Optional backup", "Save an encrypted backup file whenever you want, and keep it where you choose."),
-    Benefit("Local-first", "The vault works fully offline."),
+private val benefitPills = listOf(
+    BenefitPill(VaultIcons.Lock, "AES-256-GCM encryption, Argon2id key"),
+    // Copy fix (2026-12-18): launch-ready's "No internet. No accounts, no ads" is
+    // no longer true on main — the app holds the INTERNET permission for the
+    // optional, user-started Google Drive backup. The vault itself is fully
+    // local and works offline, and there are no ads, so the pill says exactly
+    // that. Kept short so it does not clip (Figma fix).
+    BenefitPill(VaultIcons.Globe, "Works offline. No ads"),
+    BenefitPill(VaultIcons.Fingerprint, "Fingerprint unlock and a recovery key"),
 )
 
 private val PillTile = Color(0xFFE3F3F0)
