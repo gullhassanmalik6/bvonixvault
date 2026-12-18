@@ -1,5 +1,6 @@
 package com.example.bvonixvault.domain.usecase
 
+import android.os.Build
 import com.example.bvonixvault.core.security.wipe
 import com.example.bvonixvault.domain.model.VaultSetupResult
 import com.example.bvonixvault.domain.policy.MasterPasswordPolicy
@@ -270,6 +271,10 @@ class EnableBiometricUseCase @Inject constructor(
     private var pendingKey: ByteArray? = null
 
     suspend fun prepare(password: CharArray): javax.crypto.Cipher? = withContext(Dispatchers.Default) {
+        // Fingerprint unlock needs Android 11+ (BiometricVaultKey.status() reports
+        // NeedsNewerAndroid below that, so the UI never offers it). This guard is
+        // the backstop that keeps the API-30 key spec off older devices.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return@withContext null
         cancel()
         try {
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return@withContext null

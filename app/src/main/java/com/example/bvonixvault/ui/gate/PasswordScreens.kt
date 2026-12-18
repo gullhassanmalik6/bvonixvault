@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -315,18 +318,18 @@ fun UnlockScreen(viewModel: UnlockViewModel = hiltViewModel()) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LogoTile(size = 40.dp)
-                    Text("Secure Vault", style = MaterialTheme.typography.titleMedium)
-                }
-                Spacer(Modifier.height(24.dp))
+                LogoTile(
+                    size = 72.dp,
+                    container = Color.White.copy(alpha = 0.10f),
+                    tint = MaterialTheme.vault.heroAccent,
+                )
                 Text(
-                    text = "Vault locked",
+                    text = "Welcome back",
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    text = "Enter your master password to continue.",
+                    text = "Your vault is locked and encrypted.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -359,11 +362,7 @@ fun UnlockScreen(viewModel: UnlockViewModel = hiltViewModel()) {
                     onClick = { viewModel.unlock(passwordText) },
                 )
                 if (state.canUseFingerprint) {
-                    VaultSecondaryButton(
-                        text = "Unlock with fingerprint",
-                        icon = VaultIcons.Fingerprint,
-                        onClick = { showFingerprint() },
-                    )
+                    FingerprintPill(onClick = { showFingerprint() })
                 }
                 if (state.loading) {
                     Text(
@@ -374,21 +373,12 @@ fun UnlockScreen(viewModel: UnlockViewModel = hiltViewModel()) {
                 }
                 VaultTextButton(text = "Forgot password?", onClick = { showForgot = true })
                 Spacer(Modifier.height(16.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    VaultIcon(
-                        VaultIcons.Lock,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = 16.dp,
-                    )
-                    Text(
-                        text = "Your vault is encrypted on this device.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "AES-256-GCM \u00b7 Argon2id \u00b7 Works fully offline",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
         if (showForgot) {
@@ -524,5 +514,32 @@ private fun RecoveryResetDialog(
             isError = error != null,
             supportingText = error,
         )
+    }
+}
+/**
+ * Fingerprint shortcut on the unlock screen (Figma 03): a quiet pill under the
+ * Unlock button, matching the translucent tiles on the dark gate screens.
+ */
+@Composable
+private fun FingerprintPill(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(28.dp),
+        color = Color.White.copy(alpha = 0.10f),
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VaultIcon(VaultIcons.Fingerprint, tint = MaterialTheme.vault.heroAccent, size = 24.dp)
+            Spacer(Modifier.size(10.dp))
+            Text(
+                text = "Unlock with fingerprint",
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }

@@ -14,16 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bvonixvault.domain.model.ThemeMode
+import com.example.bvonixvault.ui.components.ChipRow
+import com.example.bvonixvault.ui.components.DashedActionCard
 import com.example.bvonixvault.ui.components.EmptyState
 import com.example.bvonixvault.ui.components.IconTile
 import com.example.bvonixvault.ui.components.InfoBanner
@@ -35,6 +40,8 @@ import com.example.bvonixvault.ui.components.StatusChip
 import com.example.bvonixvault.ui.components.Tone
 import com.example.bvonixvault.ui.components.VaultCard
 import com.example.bvonixvault.ui.components.VaultDivider
+import com.example.bvonixvault.ui.components.VaultFab
+import com.example.bvonixvault.ui.components.VaultFilterChip
 import com.example.bvonixvault.ui.components.VaultIcon
 import com.example.bvonixvault.ui.components.VaultIcons
 import com.example.bvonixvault.ui.components.VaultPrimaryButton
@@ -62,20 +69,12 @@ private fun SplashPreview() {
     }
 }
 
-@Preview(name = "Onboarding · Light", showBackground = true, device = PHONE)
+@Preview(name = "Welcome · Dark", showBackground = true, device = PHONE)
 @Composable
-private fun OnboardingLightPreview() {
-    SecureVaultTheme(themeMode = ThemeMode.Light) {
-        OnboardingScreen(onGetStarted = {}, onRestore = {})
-    }
-}
-
-@Preview(name = "Onboarding · Dark", showBackground = true, device = PHONE)
-@Composable
-private fun OnboardingDarkPreview() {
-    SecureVaultTheme(themeMode = ThemeMode.Dark) {
-        OnboardingScreen(onGetStarted = {}, onRestore = {})
-    }
+private fun WelcomePreview() {
+    // The welcome screen forces its own dark theme (Figma 01), so there is
+    // only one variant to preview.
+    OnboardingScreen(onGetStarted = {}, onRestore = {})
 }
 
 @Preview(name = "Unlock · Dark", showBackground = true, device = PHONE)
@@ -91,14 +90,14 @@ private fun UnlockPreview() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LogoTile(size = 40.dp)
-                Text("Secure Vault", style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(Modifier.height(24.dp))
-            Text("Vault locked", style = MaterialTheme.typography.headlineMedium)
+            LogoTile(
+                size = 72.dp,
+                container = Color.White.copy(alpha = 0.10f),
+                tint = MaterialTheme.vault.heroAccent,
+            )
+            Text("Welcome back", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Enter your master password to continue.",
+                "Your vault is locked and encrypted.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -107,16 +106,29 @@ private fun UnlockPreview() {
                 Text("••••••••••••", style = MaterialTheme.typography.bodyLarge)
             }
             VaultPrimaryButton(text = "Unlock", onClick = {})
-            VaultSecondaryButton(text = "Unlock with fingerprint", icon = VaultIcons.Fingerprint, onClick = {})
-            VaultTextButton(text = "Forgot password?", onClick = {})
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                VaultIcon(VaultIcons.Lock, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
-                Text(
-                    "Your vault is encrypted on this device.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = Color.White.copy(alpha = 0.10f),
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    VaultIcon(VaultIcons.Fingerprint, tint = MaterialTheme.vault.heroAccent, size = 24.dp)
+                    Spacer(Modifier.size(10.dp))
+                    Text("Unlock with fingerprint", style = MaterialTheme.typography.labelLarge)
+                }
             }
+            VaultTextButton(text = "Forgot password?", onClick = {})
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "AES-256-GCM · Argon2id · Works fully offline",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -151,7 +163,7 @@ private fun HomeLayoutPreview() {
             LogoTile(size = 36.dp)
             Column(Modifier.weight(1f)) {
                 Text("Good evening", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Secure Vault", style = MaterialTheme.typography.titleLarge)
+                Text("Your vault", style = MaterialTheme.typography.titleLarge)
             }
             VaultSecondaryButton(text = "Lock", icon = VaultIcons.Lock, onClick = {}, modifier = Modifier.fillMaxWidth(0.28f))
         }
@@ -211,35 +223,37 @@ private fun VaultDarkPreview() {
 
 @Composable
 private fun VaultLayoutPreview() {
-    Page(title = "My Vault") {
+    Page(
+        title = "My Vault",
+        fab = { VaultFab("Add record", VaultIcons.Plus) {} },
+    ) {
         VaultCard {
             Text("Search your vault", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SectionHeader("Categories")
-        PreviewCategory("Photos & Videos", "0 items", VaultIcons.Image)
-        PreviewCategory("Notes", "0 notes", VaultIcons.NoteLock)
-        PreviewCategory("Documents", "0 files", VaultIcons.File)
-        PreviewCategory("Passwords", "0 records", VaultIcons.Key)
-        PreviewCategory("Bank accounts", "0 records", VaultIcons.Vault)
-        EmptyState(
-            icon = VaultIcons.Vault,
-            title = "Nothing here yet",
-            body = "Add a record or open Photos & Videos to store media encrypted on this device.",
-        )
+        ChipRow {
+            VaultFilterChip(label = "All", selected = true, onClick = {})
+            VaultFilterChip(label = "Recently updated", selected = false, onClick = {})
+            VaultFilterChip(label = "Most records", selected = false, onClick = {})
+            VaultFilterChip(label = "Custom", selected = false, onClick = {})
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PreviewCategoryCard("Passwords", "0 records", VaultIcons.Key, Modifier.weight(1f))
+            PreviewCategoryCard("Bank accounts", "0 records", VaultIcons.Vault, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PreviewCategoryCard("Documents", "0 files", VaultIcons.File, Modifier.weight(1f))
+            PreviewCategoryCard("Photos & Videos", "0 items", VaultIcons.Image, Modifier.weight(1f))
+        }
+        DashedActionCard(text = "Add new category", icon = VaultIcons.Plus, onClick = {})
     }
 }
 
 @Composable
-private fun PreviewCategory(title: String, count: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    VaultCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(icon = icon)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(count, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            StatusChip(text = "Open")
-        }
+private fun PreviewCategoryCard(title: String, count: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) {
+    VaultCard(modifier = modifier, contentPadding = PaddingValues(14.dp)) {
+        IconTile(icon = icon, size = 44.dp)
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(count, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
