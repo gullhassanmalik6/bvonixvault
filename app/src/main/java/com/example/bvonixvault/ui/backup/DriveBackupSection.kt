@@ -15,11 +15,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import com.example.bvonixvault.data.drive.forDrive
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,14 +28,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bvonixvault.data.drive.DriveBackupFile
+import com.example.bvonixvault.data.drive.forDrive
 import com.example.bvonixvault.domain.model.VaultSnapshot
 import com.example.bvonixvault.ui.components.DialogText
 import com.example.bvonixvault.ui.components.IconTile
 import com.example.bvonixvault.ui.components.InfoBanner
-import com.example.bvonixvault.ui.components.StatusChip
+import com.example.bvonixvault.ui.components.SectionHeader
+import com.example.bvonixvault.ui.components.SettingRow
+import com.example.bvonixvault.ui.components.ToggleRow
 import com.example.bvonixvault.ui.components.Tone
 import com.example.bvonixvault.ui.components.VaultCard
 import com.example.bvonixvault.ui.components.VaultDialog
+import com.example.bvonixvault.ui.components.VaultDivider
 import com.example.bvonixvault.ui.components.VaultIcons
 import com.example.bvonixvault.ui.components.VaultPrimaryButton
 import com.example.bvonixvault.ui.components.VaultSecondaryButton
@@ -107,7 +110,7 @@ fun DriveBackupSection(
                 enabled = !state.busy, onClick = { showPermissionDialog = true })
         }
     }
-    com.example.bvonixvault.ui.components.SectionHeader("Google Drive")
+    SectionHeader("Google Drive")
     VaultCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(VaultIcons.CloudUpload)
@@ -129,18 +132,25 @@ fun DriveBackupSection(
         }
         if (options.ready) {
             val selected = remember(snapshot, options.excluded) { snapshot.forDrive(options.excluded) }
-            Text("Drive selection", style = MaterialTheme.typography.titleSmall)
-            Text("${selected.records.size} of ${snapshot.records.size} records · ${selected.documents.size} of ${snapshot.documents.size} files · ${formatSize(selected.documents.sumOf { it.sizeBytes })} in files")
-            VaultTextButton(text = "Choose items", enabled = !state.busy, onClick = { selecting = true })
-            Text(options.status, style = MaterialTheme.typography.bodyMedium)
+            DriveControls(
+                automatic = options.automatic,
+                connected = state.connected,
+                busy = state.busy,
+                selection = "${selected.records.size} of ${snapshot.records.size} records · " +
+                    "${selected.documents.size} of ${snapshot.documents.size} files · " +
+                    formatSize(selected.documents.sumOf { it.sizeBytes }),
+                onSelect = { selecting = true },
+                onAutomatic = { enabled ->
+                    if (enabled) {
+                        enabling = true
+                        askPassphrase = true
+                    } else viewModel.stopAuto()
+                },
+            )
+            if (options.status.isNotBlank()) Text(options.status, style = MaterialTheme.typography.bodyMedium)
             if (options.verifiedAt > 0) Text("Last automatic check · " + com.example.bvonixvault.ui.components.formatDateTime(options.verifiedAt))
             if (options.automatic) {
                 VaultSecondaryButton(text = "Back up now on unmetered network", enabled = !state.busy, onClick = viewModel::retryAuto)
-                VaultTextButton(text = "Turn off automatic backup", enabled = !state.busy, onClick = viewModel::stopAuto)
-            } else if (state.connected) {
-                Text("Automatic backup prepares a full encrypted copy after changes while unlocked. Uploads can finish while locked on an unmetered network. The last two automatic copies are kept. Save your separate passphrase for recovery.")
-                VaultSecondaryButton(text = "Enable automatic backup", enabled = !state.busy,
-                    onClick = { enabling = true; askPassphrase = true })
             }
         } else if (options.status.isNotBlank()) Text(options.status)
         if (state.connected) {
@@ -295,4 +305,34 @@ private fun Context.findActivity(): Activity? {
         current = current.baseContext
     }
     return current as? Activity
+}
+
+
+@Composable
+internal fun DriveControls(
+    automatic: Boolean,
+    connected: Boolean,
+    busy: Boolean,
+    selection: String,
+    onSelect: () -> Unit,
+    onAutomatic: (Boolean) -> Unit,
+) {
+    if (connected || automatic) {
+        VaultDivider()
+        ToggleRow(
+            title = "Automatic backup",
+            checked = automatic,
+            enabled = !busy,
+            onCheckedChange = onAutomatic,
+            subtitle = if (automatic) "Updates on an unmetered network. Keeps the latest two copies."
+                else "Prepares changes while unlocked. Uploads can finish while locked on an unmetered network. Keep your backup passphrase safe.",
+        )
+    }
+    VaultDivider()
+    SettingRow(
+        title = "Selected items",
+        subtitle = selection,
+        leading = VaultIcons.Grid,
+        onClick = if (busy) null else onSelect,
+    )
 }

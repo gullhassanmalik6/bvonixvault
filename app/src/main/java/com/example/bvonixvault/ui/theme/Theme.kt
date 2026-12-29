@@ -14,6 +14,8 @@ import com.example.bvonixvault.domain.model.ThemeMode
 
 private val DarkColors = darkColorScheme(
     primary = Apricot,
+    tertiary = Color(0xFFFFD195),
+    onTertiary = Espresso,
     onPrimary = Color(0xFF391800),
     primaryContainer = Color(0xFF632C09),
     onPrimaryContainer = Color(0xFFFFDABD),
@@ -43,6 +45,8 @@ private val DarkColors = darkColorScheme(
 
 private val LightColors = lightColorScheme(
     primary = Ember,
+    tertiary = Color(0xFF815321),
+    onTertiary = Color.White,
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFFFE7CF),
     onPrimaryContainer = Color(0xFF763000),

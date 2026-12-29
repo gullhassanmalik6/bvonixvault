@@ -8,6 +8,7 @@ import com.example.bvonixvault.data.vault.VaultRepository
 import com.example.bvonixvault.domain.model.BackupEntry
 import com.example.bvonixvault.domain.model.VaultDataState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 data class PinnedItem(val id: String, val title: String, val category: String, val icon: String, val note: Boolean)
 

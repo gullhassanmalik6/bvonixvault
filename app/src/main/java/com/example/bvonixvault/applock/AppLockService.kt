@@ -21,12 +21,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.bvonix.vault.R
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Notices when one of the locked apps comes to the front and covers it.

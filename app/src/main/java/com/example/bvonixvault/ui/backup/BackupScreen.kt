@@ -1,6 +1,5 @@
 package com.example.bvonixvault.ui.backup
 
-import com.example.bvonixvault.ui.theme.vault
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -29,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bvonixvault.domain.model.BackupEntry
-import com.example.bvonixvault.ui.components.IconTile
 import com.example.bvonixvault.ui.components.InfoBanner
 import com.example.bvonixvault.ui.components.Page
 import com.example.bvonixvault.ui.components.SectionHeader
@@ -44,6 +42,7 @@ import com.example.bvonixvault.ui.components.VaultSecondaryButton
 import com.example.bvonixvault.ui.components.backupFileName
 import com.example.bvonixvault.ui.components.formatDateTime
 import com.example.bvonixvault.ui.components.formatSize
+import com.example.bvonixvault.ui.theme.vault
 import com.example.bvonixvault.ui.vault.VaultDataBoundary
 import com.example.bvonixvault.ui.vault.countLabel
 

@@ -60,7 +60,7 @@ jobs:
           adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell am instrument -w com.bvonix.vault.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/results
           mkdir -p screenshots
-          for name in home dark vault; do
+          for name in home dark vault backup; do
             adb exec-out run-as com.bvonix.vault cat files/$name.png > screenshots/$name.png
           done
           grep -F 'OK (' /tmp/results || { adb logcat -d -b crash; exit 1; }

@@ -6,7 +6,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import com.example.bvonixvault.ui.components.vaultBackdrop
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,7 @@ import com.example.bvonixvault.ui.backup.ImportExportScreen
 import com.example.bvonixvault.ui.backup.RestoreScreen
 import com.example.bvonixvault.ui.components.VaultIcon
 import com.example.bvonixvault.ui.components.VaultIcons
+import com.example.bvonixvault.ui.components.vaultBackdrop
 import com.example.bvonixvault.ui.gate.SecurityInfoKind
 import com.example.bvonixvault.ui.gate.SecurityInfoScreen
 import com.example.bvonixvault.ui.home.HomeActions
@@ -411,31 +411,9 @@ fun MainShell(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             if (!hidesBottomBar(navigationState.currentRoute())) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ) {
-                    topLevelDestinations.forEach { destination ->
-                        NavigationBarItem(
-                            selected = navigationState.topLevelRoute == destination.route,
-                            onClick = {
-                                if (navigationState.topLevelRoute == destination.route) {
-                                    navigator.switchTab(destination.route)
-                                } else {
-                                    navigator.navigate(destination.route)
-                                }
-                            },
-                            icon = { VaultIcon(destination.icon) },
-                            label = { Text(destination.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.vault.iconTile,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
-                    }
+                VaultNavigationBar(navigationState.topLevelRoute) { route ->
+                    if (navigationState.topLevelRoute == route) navigator.switchTab(route)
+                    else navigator.navigate(route)
                 }
             }
         },
@@ -445,5 +423,29 @@ fun MainShell(
             onBack = { navigator.goBack() },
             modifier = Modifier.padding(padding),
         )
+    }
+}
+
+@Composable
+internal fun VaultNavigationBar(active: NavKey, onSelect: (NavKey) -> Unit) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        topLevelDestinations.forEach { destination ->
+            NavigationBarItem(
+                selected = active == destination.route,
+                onClick = { onSelect(destination.route) },
+                icon = { VaultIcon(destination.icon) },
+                label = { Text(destination.label) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.vault.iconTile,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        }
     }
 }

@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import com.example.bvonixvault.ui.components.vaultBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -57,12 +55,12 @@ import com.example.bvonixvault.ui.components.VaultDialog
 import com.example.bvonixvault.ui.components.VaultIcon
 import com.example.bvonixvault.ui.components.VaultIcons
 import com.example.bvonixvault.ui.components.VaultPrimaryButton
-import com.example.bvonixvault.ui.components.VaultSecondaryButton
-import com.example.bvonixvault.ui.components.rememberBiometricPrompter
 import com.example.bvonixvault.ui.components.VaultSecureField
 import com.example.bvonixvault.ui.components.VaultTextButton
 import com.example.bvonixvault.ui.components.VaultTextField
 import com.example.bvonixvault.ui.components.VaultTopBar
+import com.example.bvonixvault.ui.components.rememberBiometricPrompter
+import com.example.bvonixvault.ui.components.vaultBackdrop
 import com.example.bvonixvault.ui.theme.vault
 
 @Composable
