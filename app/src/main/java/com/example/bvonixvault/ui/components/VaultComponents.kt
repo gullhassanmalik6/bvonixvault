@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +115,7 @@ fun IconTile(
     }
 }
 
-/** The shield-and-keyhole logo on a rounded tile. */
+/** The Bvonix shield logo on a rounded tile. */
 @Composable
 fun LogoTile(
     modifier: Modifier = Modifier,
@@ -129,7 +130,7 @@ fun LogoTile(
             .background(container),
         contentAlignment = Alignment.Center,
     ) {
-        VaultIcon(icon = VaultIcons.LogoMark, tint = tint, size = size * 0.62f)
+        VaultIcon(icon = VaultIcons.Brand, tint = tint, size = size * 0.78f)
     }
 }
 
@@ -156,9 +157,9 @@ fun VaultTopBar(
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
@@ -194,13 +195,21 @@ fun VaultPrimaryButton(
     loading: Boolean = false,
     icon: ImageVector? = null,
 ) {
+    val shape = MaterialTheme.shapes.medium
     Button(
         onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = Color(0xFF301600),
+        ),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp),
+            .heightIn(min = 52.dp)
+            .then(if (enabled && !loading) Modifier.background(
+                Brush.linearGradient(listOf(Color(0xFFFFAF25), Color(0xFFFF7916))), shape,
+            ) else Modifier),
         enabled = enabled && !loading,
-        shape = MaterialTheme.shapes.small,
+        shape = shape,
     ) {
         if (loading) {
             CircularProgressIndicator(
@@ -422,7 +431,7 @@ fun VaultCard(
             shape = shape,
             color = container,
             border = border,
-            shadowElevation = 1.dp,
+            shadowElevation = 2.dp,
         ) {
             Column(
                 modifier = Modifier.padding(contentPadding),
@@ -436,7 +445,7 @@ fun VaultCard(
             shape = shape,
             color = container,
             border = border,
-            shadowElevation = 1.dp,
+            shadowElevation = 2.dp,
         ) {
             Column(
                 modifier = Modifier.padding(contentPadding),

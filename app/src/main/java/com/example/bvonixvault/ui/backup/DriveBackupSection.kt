@@ -98,30 +98,27 @@ fun DriveBackupSection(
         }
     }
 
+    StatusCard(snapshot.backups.maxByOrNull { it.createdAt }) {
+        if (state.connected) {
+            VaultPrimaryButton(text = "Back up now to Drive", enabled = !state.busy && options.ready,
+                onClick = { enabling = false; askPassphrase = true })
+        } else {
+            VaultPrimaryButton(text = "Connect Google Drive", icon = VaultIcons.CloudUpload,
+                enabled = !state.busy, onClick = { showPermissionDialog = true })
+        }
+    }
+    com.example.bvonixvault.ui.components.SectionHeader("Google Drive")
     VaultCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(VaultIcons.CloudCheck)
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Google Drive", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    if (state.connected) {
-                        "Connected. Backups stay in this app's private Drive folder, encrypted with your passphrase."
-                    } else {
-                        "Connect to browse backups or restore with your backup passphrase."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            IconTile(VaultIcons.CloudUpload)
+            Column(Modifier.weight(1f)) {
+                Text(if (state.connected) "Connected" else "Optional cloud backup",
+                    style = MaterialTheme.typography.titleSmall)
+                Text(if (state.connected) "Encrypted in your private Drive folder."
+                    else "Use a Google account and internet connection to back up or restore. Your passphrase stays private.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            StatusChip(
-                text = if (state.connected) "Connected" else "Optional",
-                tone = if (state.connected) Tone.Success else Tone.Neutral,
-            )
         }
-        InfoBanner(
-            text = "Turning this on needs internet access and a Google account. " +
-                "Google never receives your passphrase or your unlocked vault.",
-        )
         if (state.busy) {
             Text(
                 state.progress?.let { "Preparing files: ${it.done + 1} of ${it.total}\u2026" }
@@ -146,20 +143,7 @@ fun DriveBackupSection(
                     onClick = { enabling = true; askPassphrase = true })
             }
         } else if (options.status.isNotBlank()) Text(options.status)
-        if (!state.connected) {
-            VaultPrimaryButton(
-                text = "Connect Google Drive",
-                icon = VaultIcons.CloudUpload,
-                enabled = !state.busy,
-                onClick = { showPermissionDialog = true },
-            )
-        } else {
-            VaultPrimaryButton(
-                text = "Upload encrypted backup",
-                icon = VaultIcons.Upload,
-                enabled = !state.busy && options.ready,
-                onClick = { enabling = false; askPassphrase = true },
-            )
+        if (state.connected) {
             VaultSecondaryButton(
                 text = "Refresh Drive list",
                 enabled = !state.busy,

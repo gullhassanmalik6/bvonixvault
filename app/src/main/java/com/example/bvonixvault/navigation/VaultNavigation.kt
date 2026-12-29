@@ -6,6 +6,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import com.example.bvonixvault.ui.components.vaultBackdrop
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -253,6 +254,10 @@ fun MainShell(
         entry<HomeRoute> {
             HomeScreen(
                 actions = HomeActions(
+                    onAddPassword = { navigator.navigate(RecordEditRoute(null, com.example.bvonixvault.domain.model.DefaultCategoryIds.PASSWORDS)) },
+                    onOpenMedia = { navigator.navigate(MediaRoute) },
+                    onOpenNote = { navigator.navigate(NoteEditorRoute(it)) },
+                    onOpenRecord = { navigator.navigate(RecordDetailRoute(it)) },
                     onLock = onLock,
                     onOpenVault = { navigator.navigate(VaultRoute) },
                     onOpenDocuments = { navigator.navigate(DocumentsRoute) },
@@ -402,7 +407,8 @@ fun MainShell(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.vaultBackdrop(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             if (!hidesBottomBar(navigationState.currentRoute())) {
                 NavigationBar(

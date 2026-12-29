@@ -20,19 +20,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bvonixvault.ui.components.LogoTile
-import com.example.bvonixvault.ui.theme.Mint400
-import com.example.bvonixvault.ui.theme.Navy900
+import androidx.compose.material3.MaterialTheme
+import com.example.bvonixvault.ui.components.vaultBackdrop
 
-private val SplashTile = Color(0xFF16263D)
-private val SplashMuted = Color(0xFFB8C4D6)
-
-/** Shown while the app checks whether a vault exists on this device. Always dark. */
 @Composable
 fun SplashScreen(message: String = "Opening your vault\u2026") {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Navy900)
+            .vaultBackdrop()
             .safeDrawingPadding(),
     ) {
         Column(
@@ -42,16 +38,16 @@ fun SplashScreen(message: String = "Opening your vault\u2026") {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            LogoTile(size = 112.dp, container = SplashTile, tint = Color.White)
+            LogoTile(size = 112.dp, container = MaterialTheme.colorScheme.primaryContainer, tint = MaterialTheme.colorScheme.onBackground)
             Text(
                 text = "Bvonix Vault",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = "Your Data. Your Device. Your Control.",
-                color = SplashMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center,
             )
@@ -66,10 +62,10 @@ fun SplashScreen(message: String = "Opening your vault\u2026") {
         ) {
             LinearProgressIndicator(
                 modifier = Modifier.width(120.dp),
-                color = Mint400,
-                trackColor = SplashTile,
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primaryContainer,
             )
-            Text(text = message, color = SplashMuted, fontSize = 14.sp)
+            Text(text = message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
         }
     }
 }

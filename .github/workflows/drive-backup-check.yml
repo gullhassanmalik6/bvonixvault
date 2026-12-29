@@ -1,7 +1,7 @@
 name: Bvonix Vault checks
 on:
   push:
-    branches: [codex/bvonix-vault-standalone]
+    branches: [codex/bvonix-vault-standalone, codex/bvonix-design-one]
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
           java-version: '25'
       - name: Verify vault backup and App Lock together
         run: |
-          bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease
+          bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:bundleRelease
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)")"
           "$tools/aapt" dump badging "$apk" > /tmp/badging
@@ -38,3 +38,37 @@ jobs:
               print(name, suite.get("tests"))
           print("Total tests", sum(int(s.get("tests")) for s in suites))
           PY
+      - name: Install and launch on Android 15
+        timeout-minutes: 10
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_EMULATOR_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n test35 -p "$ANDROID_AVD_HOME/test35.avd" --device pixel_6 -k "system-images;android-35;google_apis;x86_64"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/test35.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/test35.ini"
+          emulator -list-avds
+          sudo chown "$USER" /dev/kvm
+          emulator -avd test35 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
+          timeout 100 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
+          for i in {1..100}; do if adb shell getprop sys.boot_completed | grep -q 1; then break; fi; sleep 2; done
+          adb shell input keyevent 82
+          adb install app/build/outputs/apk/debug/app-debug.apk
+          adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell am instrument -w com.bvonix.vault.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/results
+          mkdir -p screenshots
+          for name in home dark vault; do
+            adb exec-out run-as com.bvonix.vault cat files/$name.png > screenshots/$name.png
+          done
+          grep -F 'OK (' /tmp/results || { adb logcat -d -b crash; exit 1; }
+          adb shell am start -W -n com.bvonix.vault/com.example.bvonixvault.MainActivity
+          sleep 5
+          adb shell pidof com.bvonix.vault || { adb logcat -d -b crash; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: design-one
+          path: screenshots/

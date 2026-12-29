@@ -1,6 +1,23 @@
 package com.example.bvonixvault.ui.vault
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import com.example.bvonixvault.ui.components.VaultIcon
+import com.example.bvonixvault.domain.model.VaultDataState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,9 +67,14 @@ class VaultActions(
 
 private enum class CategoryView(val label: String) {
     All("All"),
+    Default("Default"),
+    Custom("Custom"),
+}
+
+private enum class SortOrder(val label: String) {
+    Original("Original order"),
     Recent("Recently updated"),
     Largest("Most records"),
-    Custom("Custom"),
 }
 
 @Composable
@@ -61,29 +83,57 @@ fun VaultScreen(
     viewModel: VaultDataViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    VaultContent(state, actions, viewModel::retryLoad)
+}
+
+@Composable
+internal fun VaultContent(state: VaultDataState, actions: VaultActions, retry: () -> Unit) {
+    var sort by rememberSaveable { mutableStateOf(SortOrder.Original) }
+    var menu by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var view by rememberSaveable { mutableStateOf(CategoryView.All) }
     Page(
         title = "My Vault",
-        fab = { VaultFab("Add record", VaultIcons.Plus) { actions.onNewRecord(null) } },
+        actions = {
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    VaultIcon(VaultIcons.Sort, contentDescription = "Sort categories, " + sort.label)
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    SortOrder.entries.forEach { option ->
+                        DropdownMenuItem(text = { Text(option.label) }, trailingIcon = {
+                            if (sort == option) VaultIcon(VaultIcons.Check)
+                        }, onClick = { sort = option; menu = false })
+                    }
+                }
+            }
+            FilledIconButton(onClick = { actions.onNewRecord(null) }) {
+                VaultIcon(VaultIcons.Plus, contentDescription = "Add record")
+            }
+        },
     ) {
-        VaultDataBoundary(state = state, onRetry = viewModel::retryLoad) { snapshot ->
+        VaultDataBoundary(state = state, onRetry = retry) { snapshot ->
             VaultSearchField(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = "Search your vault",
             )
             if (query.isBlank()) {
-                ChipRow {
+                Row(Modifier.fillMaxWidth().selectableGroup()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+                    .padding(3.dp)) {
                     CategoryView.entries.forEach { option ->
-                        VaultFilterChip(
-                            label = option.label,
-                            selected = view == option,
-                            onClick = { view = option },
-                        )
+                        val active = view == option
+                        Box(Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+                            .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                            .selectable(active, role = Role.Tab, onClick = { view = option })
+                            .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                            Text(option.label, style = MaterialTheme.typography.labelLarge,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                        }
                     }
                 }
-                CategoryGrid(snapshot = snapshot, view = view, actions = actions)
+                CategoryGrid(snapshot, view, sort, actions)
             } else {
                 SearchResults(snapshot = snapshot, query = query.trim(), actions = actions)
             }
@@ -109,16 +159,21 @@ private fun countText(snapshot: VaultSnapshot, category: VaultCategory): String 
 }
 
 @Composable
-private fun CategoryGrid(snapshot: VaultSnapshot, view: CategoryView, actions: VaultActions) {
-    val ordered = remember(snapshot, view) {
-        val base = snapshot.categories.sortedBy { it.sortOrder }
-        when (view) {
-            CategoryView.All -> base
-            CategoryView.Recent -> base.sortedByDescending { category ->
+private fun CategoryGrid(snapshot: VaultSnapshot, view: CategoryView, sort: SortOrder, actions: VaultActions) {
+    val ordered = remember(snapshot, view, sort) {
+        val base = snapshot.categories.filter {
+            when (view) {
+                CategoryView.All -> true
+                CategoryView.Default -> it.isDefault
+                CategoryView.Custom -> !it.isDefault
+            }
+        }.sortedBy { it.sortOrder }
+        when (sort) {
+            SortOrder.Original -> base
+            SortOrder.Recent -> base.sortedByDescending { category ->
                 snapshot.recordsIn(category.id).maxOfOrNull { it.updatedAt } ?: 0L
             }
-            CategoryView.Largest -> base.sortedByDescending { snapshot.countFor(it) }
-            CategoryView.Custom -> base.filter { !it.isDefault }
+            SortOrder.Largest -> base.sortedByDescending { snapshot.countFor(it) }
         }
     }
     if (view == CategoryView.Custom && ordered.isEmpty()) {
@@ -131,38 +186,32 @@ private fun CategoryGrid(snapshot: VaultSnapshot, view: CategoryView, actions: V
         )
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ordered.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                pair.forEach { category ->
-                    CategoryCard(
-                        category = category,
-                        countText = countText(snapshot, category),
-                        onClick = {
-                            when (category.id) {
-                                DefaultCategoryIds.DOCUMENTS -> actions.onOpenDocuments()
-                                DefaultCategoryIds.NOTES -> actions.onOpenNotes()
-                                DefaultCategoryIds.MEDIA -> actions.onOpenMedia()
-                                else -> actions.onOpenCategory(category.id)
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth < 292.dp * LocalDensity.current.fontScale) 1 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            (0..ordered.size).chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { index ->
+                        val category = ordered.getOrNull(index)
+                        if (category == null) {
+                            DashedActionCard("Add category", VaultIcons.Plus, actions.onNewCategory,
+                                Modifier.weight(1f).fillMaxHeight().heightIn(min = 88.dp))
+                        } else {
+                            CategoryCard(category, countText(snapshot, category), onClick = {
+                                when (category.id) {
+                                    DefaultCategoryIds.DOCUMENTS -> actions.onOpenDocuments()
+                                    DefaultCategoryIds.NOTES -> actions.onOpenNotes()
+                                    DefaultCategoryIds.MEDIA -> actions.onOpenMedia()
+                                    else -> actions.onOpenCategory(category.id)
+                                }
+                            }, modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
-                if (pair.size == 1) Column(modifier = Modifier.weight(1f)) {}
             }
         }
     }
-    DashedActionCard(
-        text = "Add new category",
-        icon = VaultIcons.Plus,
-        onClick = actions.onNewCategory,
-    )
 }
 
 @Composable
@@ -175,19 +224,14 @@ private fun CategoryCard(
     VaultCard(
         modifier = modifier.fillMaxHeight(),
         onClick = onClick,
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        IconTile(icon = VaultIcons.forKey(category.iconKey), size = 44.dp)
+        IconTile(icon = VaultIcons.forKey(category.iconKey), size = 40.dp)
         Column {
             Text(category.name, style = MaterialTheme.typography.titleSmall)
-            Text(
-                category.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(countText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        StatusChip(text = countText)
     }
 }
 

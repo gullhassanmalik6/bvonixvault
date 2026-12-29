@@ -78,6 +78,7 @@ object VaultIcons {
             circle(9f, 17f, 2f),
         )
     }
+    val Brand by lazy { outline("Bvonix", SHIELD, "M10 15 V8 h2.4 a1.75 1.75 0 0 1 0 3.5 H10 h2.8 a1.75 1.75 0 0 1 0 3.5 z") }
     val Shield by lazy { outline("Shield", SHIELD) }
     val ShieldCheck by lazy { outline("ShieldCheck", SHIELD, "M9 12 l2.2 2.2 L15 10.5") }
     val Lock by lazy {

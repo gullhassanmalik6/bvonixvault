@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import com.example.bvonixvault.ui.components.vaultBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.bvonixvault.domain.model.ThemeMode
 import com.example.bvonixvault.ui.components.DialogText
 import com.example.bvonixvault.ui.components.ErrorState
 import com.example.bvonixvault.ui.components.InfoBanner
@@ -63,7 +63,6 @@ import com.example.bvonixvault.ui.components.VaultSecureField
 import com.example.bvonixvault.ui.components.VaultTextButton
 import com.example.bvonixvault.ui.components.VaultTextField
 import com.example.bvonixvault.ui.components.VaultTopBar
-import com.example.bvonixvault.ui.theme.SecureVaultTheme
 import com.example.bvonixvault.ui.theme.vault
 
 @Composable
@@ -247,7 +246,6 @@ private fun CheckLine(text: String, passed: Boolean) {
     }
 }
 
-/** The lock screen is always dark, whichever theme the rest of the app uses. */
 @Composable
 fun UnlockScreen(viewModel: UnlockViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -302,123 +300,121 @@ fun UnlockScreen(viewModel: UnlockViewModel = hiltViewModel()) {
     LaunchedEffect(passwordText) {
         viewModel.clearError()
     }
-    SecureVaultTheme(themeMode = ThemeMode.Dark) {
-        Box(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .vaultBackdrop()
+            .safeDrawingPadding()
+            .imePadding(),
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .safeDrawingPadding()
-                .imePadding(),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            ) {
-                LogoTile(
-                    size = 72.dp,
-                    container = Color.White.copy(alpha = 0.10f),
-                    tint = MaterialTheme.vault.heroAccent,
-                )
-                Text(
-                    text = "Welcome back",
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = "Your vault is locked and encrypted.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                VaultSecureField(
-                    state = passwordState,
-                    label = "Master password",
-                    revealed = state.revealed,
-                    onToggleReveal = viewModel::toggleReveal,
-                    isError = state.errorMessage != null,
-                )
-                state.errorMessage?.let { message ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { liveRegion = LiveRegionMode.Assertive },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        VaultIcon(VaultIcons.Warning, tint = MaterialTheme.colorScheme.error, size = 20.dp)
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-                VaultPrimaryButton(
-                    text = "Unlock",
-                    loading = state.loading,
-                    onClick = { viewModel.unlock(passwordText) },
-                )
-                if (state.canUseFingerprint) {
-                    FingerprintPill(onClick = { showFingerprint() })
-                }
-                if (state.loading) {
+            LogoTile(
+                size = 72.dp,
+                container = MaterialTheme.vault.iconTile,
+                tint = MaterialTheme.vault.heroAccent,
+            )
+            Text(
+                text = "Welcome back",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = "Your vault is locked and encrypted.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            VaultSecureField(
+                state = passwordState,
+                label = "Master password",
+                revealed = state.revealed,
+                onToggleReveal = viewModel::toggleReveal,
+                isError = state.errorMessage != null,
+            )
+            state.errorMessage?.let { message ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { liveRegion = LiveRegionMode.Assertive },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    VaultIcon(VaultIcons.Warning, tint = MaterialTheme.colorScheme.error, size = 20.dp)
                     Text(
-                        text = "Checking your password\u2026",
+                        text = message,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
-                VaultTextButton(text = "Forgot password?", onClick = { showForgot = true })
-                Spacer(Modifier.height(16.dp))
+            }
+            VaultPrimaryButton(
+                text = "Unlock",
+                loading = state.loading,
+                onClick = { viewModel.unlock(passwordText) },
+            )
+            if (state.canUseFingerprint) {
+                FingerprintPill(onClick = { showFingerprint() })
+            }
+            if (state.loading) {
                 Text(
-                    text = "AES-256-GCM \u00b7 Argon2id \u00b7 Works fully offline",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Checking your password\u2026",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
             }
-        }
-        if (showForgot) {
-            ForgotPasswordDialog(
-                busy = state.startingOver,
-                hasRecovery = state.hasRecovery,
-                onUseRecovery = {
-                    showForgot = false
-                    showRecovery = true
-                },
-                onDismiss = { showForgot = false },
-                onStartOver = requestStartOver,
+            VaultTextButton(text = "Forgot password?", onClick = { showForgot = true })
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "AES-256-GCM \u00b7 Argon2id \u00b7 Works fully offline",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
-        if (showRecovery) {
-            RecoveryResetDialog(
-                busy = state.recoveryBusy,
-                error = state.recoveryError,
-                onReset = viewModel::resetWithRecoveryKey,
-                onChanged = viewModel::clearRecoveryError,
-                onDismiss = { showRecovery = false },
+    }
+    if (showForgot) {
+        ForgotPasswordDialog(
+            busy = state.startingOver,
+            hasRecovery = state.hasRecovery,
+            onUseRecovery = {
+                showForgot = false
+                showRecovery = true
+            },
+            onDismiss = { showForgot = false },
+            onStartOver = requestStartOver,
+        )
+    }
+    if (showRecovery) {
+        RecoveryResetDialog(
+            busy = state.recoveryBusy,
+            error = state.recoveryError,
+            onReset = viewModel::resetWithRecoveryKey,
+            onChanged = viewModel::clearRecoveryError,
+            onDismiss = { showRecovery = false },
+        )
+    }
+    if (state.earlierFound) {
+        VaultDialog(
+            title = "That password opens an earlier vault",
+            onDismiss = viewModel::dismissEarlier,
+            dismissLabel = "Not now",
+            confirmLabel = "Open earlier vault",
+            onConfirm = { viewModel.openEarlier(passwordText) },
+        ) {
+            DialogText(
+                "It isn't the password for the vault that is open on this phone now. " +
+                    "It belongs to a vault that was set aside when someone chose Start over.",
             )
-        }
-        if (state.earlierFound) {
-            VaultDialog(
-                title = "That password opens an earlier vault",
-                onDismiss = viewModel::dismissEarlier,
-                dismissLabel = "Not now",
-                confirmLabel = "Open earlier vault",
-                onConfirm = { viewModel.openEarlier(passwordText) },
-            ) {
-                DialogText(
-                    "It isn't the password for the vault that is open on this phone now. " +
-                        "It belongs to a vault that was set aside when someone chose Start over.",
-                )
-                DialogText(
-                    "Opening it doesn't delete anything. The vault that is current now is kept, still encrypted, " +
-                        "and opens again with its own password.",
-                )
-            }
+            DialogText(
+                "Opening it doesn't delete anything. The vault that is current now is kept, still encrypted, " +
+                    "and opens again with its own password.",
+            )
         }
     }
 }
@@ -518,14 +514,14 @@ private fun RecoveryResetDialog(
 }
 /**
  * Fingerprint shortcut on the unlock screen (Figma 03): a quiet pill under the
- * Unlock button, matching the translucent tiles on the dark gate screens.
+ * Unlock button, matching the translucent tiles on the gate screens.
  */
 @Composable
 private fun FingerprintPill(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(28.dp),
-        color = Color.White.copy(alpha = 0.10f),
+        color = MaterialTheme.vault.iconTile,
         contentColor = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.fillMaxWidth(),
     ) {
