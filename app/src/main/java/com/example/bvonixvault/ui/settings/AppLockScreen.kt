@@ -104,9 +104,9 @@ fun AppLockScreen(
                             tone = Tone.Warning,
                             title = "One permission is needed",
                             text = "Android only lets an app react when another app opens through an Accessibility service. " +
-                                "Turn on \"Secure Vault app lock\" in Accessibility settings. It can only see the name of the app " +
+                                "Turn on \"Bvonix Vault app lock\" in Accessibility settings. It can only see the name of the app " +
                                 "that is in front. It can't read your screen. " +
-                                "If Android says the setting is restricted, open this app's info page, tap the three dots and choose Allow restricted settings.",
+                                "If this permission is unavailable, you can still use the vault without App Lock.",
                         )
                         VaultPrimaryButton(
                             text = "Open Accessibility settings",
@@ -125,7 +125,7 @@ fun AppLockScreen(
                                         "The service is running."
                                     } else {
                                         "Android lists the service as on, but it isn't running. Switch it off and on again in Accessibility settings. " +
-                                            "Some phones also stop it in battery settings, so set Secure Vault to Unrestricted or Not optimized there."
+                                            "Some phones also stop it in battery settings, so set Bvonix Vault to Unrestricted or Not optimized there."
                                     },
                                 )
                                 append("\n")
@@ -184,7 +184,7 @@ fun AppLockScreen(
             title = { Text("Before you turn on app lock") },
             text = {
                 Text(
-                    "Secure Vault uses Android's Accessibility service for one thing only: " +
+                    "Bvonix Vault uses Android's Accessibility service for one thing only: " +
                         "noticing the name (package) of the app that comes to the front, so it can " +
                         "ask for your fingerprint, phone lock or master password before an app you " +
                         "chose to lock is used.\n\n" +

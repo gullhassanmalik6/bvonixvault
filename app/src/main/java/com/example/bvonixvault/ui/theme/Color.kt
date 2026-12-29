@@ -7,7 +7,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Brand palette from the Secure Vault design system.
+// Brand palette from the Bvonix Vault design system.
 val Navy900 = Color(0xFF0B1A2F)
 val Navy950 = Color(0xFF0A1220)
 val Slate600 = Color(0xFF5B6B80)

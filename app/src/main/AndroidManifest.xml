@@ -28,7 +28,7 @@
         </intent>
     </queries>
 
-    <!-- applicationId/namespace is com.gullhassanmalik.bvonixvault; the Kotlin source
+    <!-- applicationId/namespace is com.bvonix.vault; the Kotlin source
          package is still com.example.bvonixvault, so component names below are fully
          qualified. Renaming the source package is cosmetic and can be done later. -->
     <application
@@ -56,7 +56,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="com.gullhassanmalik.bvonixvault.applock"
+            android:taskAffinity="com.bvonix.vault.applock"
             android:windowSoftInputMode="adjustResize" />
 
         <service

@@ -14,10 +14,10 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 import javax.inject.Inject
 
-/** The file is not a Secure Vault backup, or it is cut short or altered in its header. */
+/** The file is not a Bvonix Vault backup, or it is cut short or altered in its header. */
 class BackupDamagedException : Exception()
 
-/** The file is a Secure Vault backup from a format this build does not know. */
+/** The file is a Bvonix Vault backup from a format this build does not know. */
 class BackupUnsupportedVersionException : Exception()
 
 /**

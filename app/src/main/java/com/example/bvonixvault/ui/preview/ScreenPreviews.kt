@@ -53,7 +53,7 @@ import com.example.bvonixvault.ui.theme.SecureVaultTheme
 import com.example.bvonixvault.ui.theme.vault
 
 /**
- * Android Studio Compose Previews for the main Secure Vault screens.
+ * Android Studio Compose Previews for the main Bvonix Vault screens.
  *
  * Open this file, then use the Split / Design view to see the UI next to the code.
  * Screens that need Hilt ViewModels are shown as layout previews with sample content
@@ -336,7 +336,7 @@ private fun SettingsLayoutPreview() {
             SettingRow(title = "Import / Export", subtitle = "Readable files or part of your vault", leading = VaultIcons.Swap, onClick = {})
         }
         Text(
-            "Secure Vault 1.0 · Your data. Your device. Your control.",
+            "Bvonix Vault 1.0 · Your data. Your device. Your control.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -389,7 +389,7 @@ private fun AppLockCoverPreview() {
             }
             Text("Gallery is locked", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Secure Vault is keeping this app closed until you prove it's you.",
+                "Bvonix Vault is keeping this app closed until you prove it's you.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -143,7 +143,7 @@ fun SettingsScreen(
         }
         if (version.isNotEmpty()) {
             Text(
-                "Secure Vault $version \u00b7 Your data. Your device. Your control.",
+                "Bvonix Vault $version \u00b7 Your data. Your device. Your control.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -539,7 +539,7 @@ fun StorageSettingsScreen(
                 StatusChip(text = "Default", tone = Tone.Success)
             }
             Text(
-                "${formatSize(storage.usage.totalBytes)} used by Secure Vault",
+                "${formatSize(storage.usage.totalBytes)} used by Bvonix Vault",
                 style = MaterialTheme.typography.headlineSmall,
             )
             UsageBar(storage.usage.dataBytes, storage.usage.documentBytes)

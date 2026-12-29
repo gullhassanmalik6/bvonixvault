@@ -1,14 +1,11 @@
-# Google Play listing draft — Secure Vault
+# Google Play listing draft — Bvonix Vault
 
 Draft for Play Console. Nothing here is published yet. Character counts are
 for the text as written.
 
 ## App name / title (max 30 chars)
 
-`Secure Vault: Password & Media` (30)
-
-Alternative if a more distinctive brand is wanted: `Bvonix Vault: Secure Storage` (28).
-Note the in-app name is currently "Secure Vault" (`app_name`).
+`Bvonix Vault`
 
 ## Short description (max 80 chars)
 
@@ -16,7 +13,7 @@ Note the in-app name is currently "Secure Vault" (`app_name`).
 
 ## Full description (max 4000 chars)
 
-Secure Vault keeps your private records, notes, documents, photos and videos
+Bvonix Vault keeps your private records, notes, documents, photos and videos
 in one encrypted vault on your phone.
 
 The vault is local-first: there is no account to sign up for, no ads, and no
@@ -47,7 +44,7 @@ Keystore.
 **Lock other apps (optional)**
 Choose apps — for example your gallery — that must ask for your fingerprint,
 phone lock or master password before they open. To notice when a locked app
-comes to the front, Secure Vault uses an Android Accessibility service. It
+comes to the front, Bvonix Vault uses an Android Accessibility service. It
 only sees the name of the app in front; it cannot read your screen, what you
 type, or the contents of other apps, and nothing about your app usage is
 recorded or sent anywhere — app lock itself never uses the internet. This
@@ -63,7 +60,7 @@ restore from there. Documents, photos and videos are supported. Choose individua
 records in plain form — treat that file as sensitive.
 
 **Honest limits**
-Secure Vault is designed to reduce risk; no app can promise to be
+Bvonix Vault is designed to reduce risk; no app can promise to be
 "unhackable". If you forget both your master password and your recovery key,
 your vault cannot be recovered — there is no server copy and no back door.
 Keep your recovery key somewhere safe.

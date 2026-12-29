@@ -256,7 +256,7 @@ private fun LockContent(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                text = "Secure Vault is keeping this app closed until you prove it's you.",
+                text = "Bvonix Vault is keeping this app closed until you prove it's you.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

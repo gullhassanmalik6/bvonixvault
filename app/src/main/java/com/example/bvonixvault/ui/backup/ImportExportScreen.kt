@@ -122,7 +122,7 @@ fun ImportExportScreen(
             SectionHeader("Format")
             FormatCard(
                 title = "Encrypted file",
-                body = "A .svbackup file locked with a passphrase you choose. Opens in Secure Vault only.",
+                body = "A .svbackup file locked with a passphrase you choose. Opens in Bvonix Vault only.",
                 selected = !readable,
                 badge = "Recommended",
                 onSelect = { readable = false },
@@ -326,7 +326,7 @@ private fun FormatCard(
 @Composable
 private fun ImportPanel(onOpenRestore: () -> Unit) {
     VaultCard {
-        Text("Import a Secure Vault backup", style = MaterialTheme.typography.titleSmall)
+        Text("Import a Bvonix Vault backup", style = MaterialTheme.typography.titleSmall)
         Text(
             "Choose a .svbackup file and enter its passphrase. You can review what's inside before anything changes.",
             style = MaterialTheme.typography.bodyMedium,
@@ -339,7 +339,7 @@ private fun ImportPanel(onOpenRestore: () -> Unit) {
         )
     }
     Text(
-        "Only Secure Vault backup files can be imported in this version.",
+        "Only Bvonix Vault backup files can be imported in this version.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

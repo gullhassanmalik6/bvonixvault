@@ -44,7 +44,7 @@ fun SplashScreen(message: String = "Opening your vault\u2026") {
         ) {
             LogoTile(size = 112.dp, container = SplashTile, tint = Color.White)
             Text(
-                text = "Secure Vault",
+                text = "Bvonix Vault",
                 color = Color.White,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,

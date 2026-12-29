@@ -1,8 +1,8 @@
-# Secure Vault (BvonixVault)
+# Bvonix Vault (BvonixVault)
 
 A privacy-first, **local-first** Android vault for personal data: records, notes, documents, and photos/videos. Everything is encrypted on the device. The vault works fully offline. **Internet is used only if you opt in to Google Drive backups**, which upload encrypted `.svbackup` files only.
 
-> Secure Vault is designed to reduce risk. It is **not** claimed to be hack-proof, unbreakable, or “100% secure.”
+> Bvonix Vault is designed to reduce risk. It is **not** claimed to be hack-proof, unbreakable, or “100% secure.”
 
 ---
 
@@ -152,7 +152,7 @@ Key encrypted files live under `Context.noBackupFilesDir` (not included in Andro
 - **Fingerprint unlock:** any fingerprint enrolled on the phone can unlock; adding a new fingerprint may invalidate the biometric key.
 - **Lock other apps:** not a hard security boundary; someone with the unlocked phone can disable the Accessibility service. Locked apps may flash briefly before the cover appears.
 - **Gallery original removal:** works for items imported via the in-app gallery path on Android 11+; Photo Picker items usually cannot be deleted by the app; Android always shows its own delete confirmation.
-- **Play release:** application id `com.gullhassanmalik.bvonixvault`, version 1.0.0, R8
+- **Play release:** application id `com.bvonix.vault`, version 1.0.0, R8
   optimization on for release. See `LAUNCH_AUDIT.md`, `PRIVACY_POLICY.md` and
   `PLAY_STORE_LISTING.md`. Release signing is read from a gitignored
   `keystore.properties` (see `keystore.properties.example`).
