@@ -1,7 +1,7 @@
 name: Vault test APK
 on:
   push:
-    branches: [codex/vault-test-apk-6404d5c]
+    branches: [codex/vault-side-test-6404d5c]
 permissions:
   contents: read
 jobs:
@@ -19,13 +19,31 @@ jobs:
       - run: bash gradlew --no-daemon :app:assembleDebug
       - name: Verify APK signature and checksum
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BvonixVault-debug.apk
-          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --print-certs BvonixVault-debug.apk
-          sha256sum BvonixVault-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk BvonixVault-Test.apk
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --print-certs BvonixVault-Test.apk
+          sha256sum BvonixVault-Test.apk
+          "$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)" dump badging BvonixVault-Test.apk | grep -E '^(package:|sdkVersion|targetSdkVersion|native-code|application-label:)'
       - uses: actions/upload-artifact@v4
         with:
-          name: BvonixVault-debug
-          path: BvonixVault-debug.apk
+          name: BvonixVault-Test
+          path: BvonixVault-Test.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Install and launch on Android 15
+        timeout-minutes: 10
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd -n test35 -k "system-images;android-35;google_apis;x86_64"
+          sudo chown "$USER" /dev/kvm
+          emulator -avd test35 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
+          timeout 180 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
+          for i in {1..100}; do if adb shell getprop sys.boot_completed | grep -q 1; then break; fi; sleep 2; done
+          adb shell input keyevent 82
+          adb install BvonixVault-Test.apk
+          adb shell am start -W -n com.gullhassanmalik.bvonixvault.sidecheck/com.example.bvonixvault.MainActivity
+          sleep 6
+          adb shell pidof com.gullhassanmalik.bvonixvault.sidecheck || { adb logcat -d -b crash; exit 1; }
+          adb shell dumpsys activity activities | grep -i 'ResumedActivity.*bvonixvault'

@@ -56,7 +56,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="com.gullhassanmalik.bvonixvault.applock"
+            android:taskAffinity="${applicationId}.applock"
             android:windowSoftInputMode="adjustResize" />
 
         <service

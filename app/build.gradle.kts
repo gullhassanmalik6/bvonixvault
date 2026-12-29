@@ -49,6 +49,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".sidecheck"
+            versionNameSuffix = "-test"
+        }
         release {
             optimization {
                 enable = true
