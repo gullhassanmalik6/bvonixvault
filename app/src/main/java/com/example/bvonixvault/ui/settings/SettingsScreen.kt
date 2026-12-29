@@ -143,7 +143,7 @@ fun SettingsScreen(
         }
         if (version.isNotEmpty()) {
             Text(
-                "Secure Vault $version \u00b7 Your data. Your device. Your control.",
+                "Bvonix Vault $version \u00b7 Your data. Your device. Your control.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -164,7 +164,6 @@ private val autoLockChoices = listOf(0, 1, 5, 15, 30, -1)
 fun SecuritySettingsScreen(
     onBack: () -> Unit,
     onOpenSecurityInfo: () -> Unit,
-    onOpenAppLock: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val allowCapture by viewModel.allowScreenCapture.collectAsStateWithLifecycle()
@@ -177,7 +176,6 @@ fun SecuritySettingsScreen(
     var askRecoveryPassword by rememberSaveable { mutableStateOf(false) }
     var confirmDisableFingerprint by rememberSaveable { mutableStateOf(false) }
     val fingerprint by viewModel.fingerprint.collectAsStateWithLifecycle()
-    val lockedAppCount = viewModel.lockedApps.collectAsStateWithLifecycle().value.size
     val prompter = rememberBiometricPrompter()
     LaunchedEffect(Unit) { viewModel.refreshFingerprint() }
     val hasRecoveryKey by viewModel.hasRecoveryKey.collectAsStateWithLifecycle()
@@ -254,17 +252,6 @@ fun SecuritySettingsScreen(
                 } else {
                     null
                 },
-            )
-            VaultDivider()
-            SettingRow(
-                title = "Lock other apps",
-                subtitle = if (lockedAppCount > 0) {
-                    "$lockedAppCount locked. Each one asks for your fingerprint, phone lock or master password."
-                } else {
-                    "Ask for your fingerprint, phone lock or master password before apps like your gallery open."
-                },
-                leading = VaultIcons.Lock,
-                onClick = onOpenAppLock,
             )
             VaultDivider()
             SettingRow(
@@ -539,7 +526,7 @@ fun StorageSettingsScreen(
                 StatusChip(text = "Default", tone = Tone.Success)
             }
             Text(
-                "${formatSize(storage.usage.totalBytes)} used by Secure Vault",
+                "${formatSize(storage.usage.totalBytes)} used by Bvonix Vault",
                 style = MaterialTheme.typography.headlineSmall,
             )
             UsageBar(storage.usage.dataBytes, storage.usage.documentBytes)

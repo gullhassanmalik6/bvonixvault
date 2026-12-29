@@ -262,7 +262,7 @@ fun UnlockScreen(viewModel: UnlockViewModel = hiltViewModel()) {
             viewModel.fingerprintCipher()?.let { cipher ->
                 prompter.authenticate(
                     cipher = cipher,
-                    title = "Unlock Secure Vault",
+                    title = "Unlock Bvonix Vault",
                     subtitle = null,
                     negativeLabel = "Use password",
                     onSuccess = viewModel::onFingerprintSuccess,
@@ -449,7 +449,7 @@ private fun ForgotPasswordDialog(
             DialogText("No recovery key to hand? You can start over instead.")
         } else {
             DialogText(
-                "Secure Vault can't reset your password, and no recovery key was made for this vault, " +
+                "Bvonix Vault can't reset your password, and no recovery key was made for this vault, " +
                     "so it can't be opened without the password.",
             )
         }

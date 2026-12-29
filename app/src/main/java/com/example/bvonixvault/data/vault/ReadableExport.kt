@@ -68,7 +68,7 @@ object ReadableExport {
         exportedAt: Long,
     ): String {
         val root = JSONObject()
-        root.put("app", "Secure Vault")
+        root.put("app", "Bvonix Vault")
         root.put("exportedAt", Instant.ofEpochMilli(exportedAt).toString())
         val list = JSONArray()
         categories.forEach { category ->
@@ -118,7 +118,7 @@ object ReadableExport {
         categories: List<com.example.bvonixvault.domain.model.VaultCategory>,
         exportedAt: Long,
     ): String {
-        val out = StringBuilder("Secure Vault export\n")
+        val out = StringBuilder("Bvonix Vault export\n")
         out.append("Exported ").append(Instant.ofEpochMilli(exportedAt)).append("\n")
         categories.forEach { category ->
             out.append("\n== ").append(category.name).append(" ==\n")

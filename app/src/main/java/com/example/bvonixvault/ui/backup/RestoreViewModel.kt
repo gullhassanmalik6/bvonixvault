@@ -127,12 +127,12 @@ class RestoreViewModel @Inject constructor(
                 }
                 val bytes = withContext(Dispatchers.IO) { readLimited(uri) }
                 if (bytes == null) {
-                    fail(RestoreStage.Choose, "That file is too large to be a Secure Vault backup.", name)
+                    fail(RestoreStage.Choose, "That file is too large to be a Bvonix Vault backup.", name)
                     return@launch
                 }
                 if (!looksLikeBackup(bytes)) {
                     bytes.wipe()
-                    fail(RestoreStage.Choose, "This isn't a Secure Vault backup file. Pick a .svbackup file.", name)
+                    fail(RestoreStage.Choose, "This isn't a Bvonix Vault backup file. Pick a .svbackup file.", name)
                     return@launch
                 }
                 fileBytes?.wipe()
@@ -146,7 +146,7 @@ class RestoreViewModel @Inject constructor(
         }
     }
 
-    /** The format version of a Secure Vault backup, or null if the file is not one. */
+    /** The format version of a Bvonix Vault backup, or null if the file is not one. */
     private fun peekVersion(uri: Uri): Int? {
         val input = context.contentResolver.openInputStream(uri) ?: return null
         input.use { stream ->
@@ -221,7 +221,7 @@ class RestoreViewModel @Inject constructor(
                     )
                 }
             } catch (_: BackupUnsupportedVersionException) {
-                fail(RestoreStage.Checking, "This backup was made by a newer version of Secure Vault. Update the app and try again.")
+                fail(RestoreStage.Checking, "This backup was made by a newer version of Bvonix Vault. Update the app and try again.")
             } catch (_: BackupDamagedException) {
                 fail(RestoreStage.Checking, "This backup file is damaged and can't be read.")
             } catch (_: Exception) {
@@ -299,7 +299,7 @@ class RestoreViewModel @Inject constructor(
                     )
                 }
             } catch (_: BackupUnsupportedVersionException) {
-                fail(RestoreStage.Checking, "This backup was made by a newer version of Secure Vault. Update the app and try again.")
+                fail(RestoreStage.Checking, "This backup was made by a newer version of Bvonix Vault. Update the app and try again.")
             } catch (_: BackupDamagedException) {
                 fail(RestoreStage.Checking, "This backup file is damaged or was cut short, so it can't be read.")
             } catch (_: Exception) {

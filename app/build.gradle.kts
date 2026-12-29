@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "com.gullhassanmalik.bvonixvault"
+    namespace = "com.bvonix.vault"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -18,7 +18,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.gullhassanmalik.bvonixvault"
+        applicationId = "com.bvonix.vault"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

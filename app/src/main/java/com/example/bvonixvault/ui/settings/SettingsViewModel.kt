@@ -146,11 +146,6 @@ class SettingsViewModel @Inject constructor(
         super.onCleared()
     }
 
-    val lockedApps: StateFlow<Set<String>> = preferences.lockedApps.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptySet(),
-    )
 
     private val _hasRecovery = MutableStateFlow(keys.hasRecovery())
     val hasRecoveryKey: StateFlow<Boolean> = _hasRecovery.asStateFlow()

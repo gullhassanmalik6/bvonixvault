@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 /**
- * Outline icon set for Secure Vault: 24 dp grid, 1.75 stroke, round caps.
+ * Outline icon set for Bvonix Vault: 24 dp grid, 1.75 stroke, round caps.
  * The core Material icon set has no vault, key, fingerprint or cloud
  * glyphs, so these are drawn from SVG path data. Tint comes from the caller.
  */

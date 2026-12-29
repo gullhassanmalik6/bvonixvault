@@ -111,7 +111,7 @@ fun OnboardingScreen(
                     )
                 }
                 Text(
-                    text = "Secure Vault",
+                    text = "Bvonix Vault",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.vault.onHero,
                     textAlign = TextAlign.Center,

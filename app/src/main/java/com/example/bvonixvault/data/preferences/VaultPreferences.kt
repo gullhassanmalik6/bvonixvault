@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.bvonixvault.domain.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -51,21 +50,6 @@ class VaultPreferences @Inject constructor(
         preferences[CLEAR_CLIPBOARD] != false
     }
 
-    /**
-     * Package names of the apps the vault locks. Kept outside the encrypted vault because the lock
-     * has to work while the vault is locked. It reveals which apps are locked, and nothing else.
-     */
-    val lockedApps: Flow<Set<String>> = store.data.map { preferences ->
-        preferences[LOCKED_APPS] ?: emptySet()
-    }
-
-    suspend fun setAppLocked(packageName: String, locked: Boolean) {
-        store.edit { preferences ->
-            val current = preferences[LOCKED_APPS] ?: emptySet()
-            preferences[LOCKED_APPS] = if (locked) current + packageName else current - packageName
-        }
-    }
-
     suspend fun setThemeMode(mode: ThemeMode) {
         store.edit { preferences ->
             preferences[THEME_MODE] = when (mode) {
@@ -101,6 +85,5 @@ class VaultPreferences @Inject constructor(
         private val ALLOW_SCREEN_CAPTURE = booleanPreferencesKey("allow_screen_capture")
         private val AUTO_LOCK_MINUTES = intPreferencesKey("auto_lock_minutes")
         private val CLEAR_CLIPBOARD = booleanPreferencesKey("clear_clipboard")
-        private val LOCKED_APPS = stringSetPreferencesKey("locked_apps")
     }
 }

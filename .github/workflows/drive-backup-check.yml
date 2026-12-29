@@ -1,11 +1,11 @@
-name: Drive backup checks
+name: Fresh install APK
 on:
   push:
-    branches: [codex/drive-auto-backup-824a61b]
+    branches: [codex/bvonix-vault-standalone]
 permissions:
   contents: read
 jobs:
-  test:
+  apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -16,4 +16,51 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - name: Test and assemble standalone build
+        run: |
+          sed -i 's/enable = true/enable = false/' app/build.gradle.kts
+          bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Sign standalone APK with a temporary testing key
+        run: |
+          tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")"
+          export SIGNPASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storepass:env SIGNPASS -alias test -dname "CN=Bvonix Local Test" -keyalg RSA -keysize 3072 -validity 3650
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass env:SIGNPASS --out BvonixVault.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --verbose --print-certs BvonixVault.apk
+          "$tools/zipalign" -c -P 16 4 BvonixVault.apk
+          "$tools/aapt" dump badging BvonixVault.apk > /tmp/badging
+          grep -E '^(package:|sdkVersion|targetSdkVersion|native-code|application-label:)' /tmp/badging
+          if grep -q 'application-debuggable' /tmp/badging; then exit 1; fi
+          "$tools/aapt" dump xmltree BvonixVault.apk AndroidManifest.xml > /tmp/manifest
+          if grep -Eq 'BIND_ACCESSIBILITY_SERVICE|AppLockService|AppLockActivity' /tmp/manifest; then exit 1; fi
+          sha256sum BvonixVault.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BvonixVault
+          path: BvonixVault.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Install and launch on Android 15
+        timeout-minutes: 10
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_EMULATOR_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n test35 -p "$ANDROID_AVD_HOME/test35.avd" --device pixel_6 -k "system-images;android-35;google_apis;x86_64"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/test35.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/test35.ini"
+          emulator -list-avds
+          sudo chown "$USER" /dev/kvm
+          emulator -avd test35 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
+          timeout 100 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
+          for i in {1..100}; do if adb shell getprop sys.boot_completed | grep -q 1; then break; fi; sleep 2; done
+          adb shell input keyevent 82
+          adb install BvonixVault.apk
+          adb shell am start -W -n com.bvonix.vault/com.example.bvonixvault.MainActivity
+          sleep 6
+          adb shell pidof com.bvonix.vault || { adb logcat -d -b crash; exit 1; }
+          adb shell dumpsys activity activities | grep -i 'ResumedActivity.*com.bvonix.vault'

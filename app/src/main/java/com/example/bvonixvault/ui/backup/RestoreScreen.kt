@@ -100,7 +100,7 @@ fun RestoreScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Choose a backup file", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Pick a .svbackup file made by Secure Vault. Nothing changes until you confirm.",
+                                "Pick a .svbackup file made by Bvonix Vault. Nothing changes until you confirm.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

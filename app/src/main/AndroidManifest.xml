@@ -15,11 +15,6 @@
         android:maxSdkVersion="32" />
 
     <queries>
-        <!-- So the app lock can list the apps that have a launcher icon, without a broad permission. -->
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
         <!-- Google Sign-In / Drive authorization (needed on Android 11+ package visibility). -->
         <package android:name="com.google.android.gms" />
         <package android:name="com.android.vending" />
@@ -28,9 +23,6 @@
         </intent>
     </queries>
 
-    <!-- applicationId/namespace is com.gullhassanmalik.bvonixvault; the Kotlin source
-         package is still com.example.bvonixvault, so component names below are fully
-         qualified. Renaming the source package is cosmetic and can be done later. -->
     <application
         android:name="com.example.bvonixvault.SecureVaultApplication"
         android:allowBackup="false"
@@ -51,26 +43,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name="com.example.bvonixvault.applock.AppLockActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:taskAffinity="com.gullhassanmalik.bvonixvault.applock"
-            android:windowSoftInputMode="adjustResize" />
-
-        <service
-            android:name="com.example.bvonixvault.applock.AppLockService"
-            android:exported="true"
-            android:label="@string/app_lock_service_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/app_lock_service" />
-        </service>
     </application>
 
 </manifest>

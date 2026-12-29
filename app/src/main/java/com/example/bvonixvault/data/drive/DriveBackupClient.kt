@@ -221,7 +221,7 @@ class DriveBackupClient @Inject constructor(
         return when {
             status == 10 || lower.contains("developer_error") || lower.contains("unregistered_on_api_console") ->
                 "Google Drive is not set up for this app build yet. In Google Cloud Console create an " +
-                    "Android OAuth client for package com.gullhassanmalik.bvonixvault with this app's " +
+                    "Android OAuth client for package com.bvonix.vault with this app's " +
                     "signing SHA-1, enable the Drive API, and add the drive.appdata scope. " +
                     "Then try Connect again."
             status == 7 || lower.contains("network") || lower.contains("unavailable") ->

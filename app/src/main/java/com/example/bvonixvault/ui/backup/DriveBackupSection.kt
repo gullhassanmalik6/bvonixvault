@@ -166,7 +166,7 @@ fun DriveBackupSection(
                 onClick = {
                     val host = activity
                     if (host == null) {
-                        viewModel.connectFailedFallback("Open Secure Vault fully, then try again.")
+                        viewModel.connectFailedFallback("Open Bvonix Vault fully, then try again.")
                     } else {
                         viewModel.refresh(host)
                     }
@@ -174,7 +174,7 @@ fun DriveBackupSection(
             )
             if (state.files.isEmpty()) {
                 Text(
-                    "No Secure Vault backups in Drive yet.",
+                    "No Bvonix Vault backups in Drive yet.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -222,7 +222,7 @@ fun DriveBackupSection(
                 val host = activity
                 if (host == null) {
                     viewModel.connectFailedFallback(
-                        "Secure Vault could not open Google's permission screen from here. " +
+                        "Bvonix Vault could not open Google's permission screen from here. " +
                             "Leave this screen and open Backup & Restore again.",
                     )
                 } else {
@@ -232,7 +232,7 @@ fun DriveBackupSection(
             },
         ) {
             DialogText(
-                "Secure Vault will ask Google for permission to store encrypted backup files in " +
+                "Bvonix Vault will ask Google for permission to store encrypted backup files in " +
                     "this app's private Drive folder only.\n\n" +
                     "• Your master password and backup passphrase stay on this phone.\n" +
                     "• Google never receives unlocked vault contents.\n" +

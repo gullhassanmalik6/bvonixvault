@@ -1,8 +1,8 @@
-# Secure Vault (BvonixVault)
+# Bvonix Vault (BvonixVault)
 
 A privacy-first, **local-first** Android vault for personal data: records, notes, documents, and photos/videos. Everything is encrypted on the device. The vault works fully offline. **Internet is used only if you opt in to Google Drive backups**, which upload encrypted `.svbackup` files only.
 
-> Secure Vault is designed to reduce risk. It is **not** claimed to be hack-proof, unbreakable, or “100% secure.”
+> Bvonix Vault is designed to reduce risk. It is **not** claimed to be hack-proof, unbreakable, or “100% secure.”
 
 ---
 
@@ -21,11 +21,6 @@ A privacy-first, **local-first** Android vault for personal data: records, notes
 - **Forgot password → Start over** does **not** erase data; the old vault is set aside and can be opened again with its password
 - Auto-lock, screenshot blocking (`FLAG_SECURE`), optional clipboard clearing
 - Android backup of vault files is disabled (`allowBackup="false"`, `noBackupFilesDir`)
-
-### Lock other apps
-- Lock apps such as your gallery so they ask for fingerprint, phone lock, or master password first
-- Uses an Accessibility service that only sees which app is in front (it does not read screen content)
-- Keeps casual snoopers out; it does **not** encrypt other apps’ files and can be turned off from phone settings
 
 ### Backup & restore
 - Encrypted `.svbackup` files you control (Storage Access Framework)
@@ -116,7 +111,6 @@ For deeper detail see:
 |------------|-----|
 | `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` (or storage on older Android) | Show your gallery inside the app so photos/videos can be moved into the vault |
 | `USE_BIOMETRIC` | Fingerprint unlock |
-| Accessibility service (**optional**, user-enabled) | Lock other apps when they come to the front |
 
 Internet access is for optional Google Drive backups. Automatic uploads require separate opt-in.
 
@@ -126,7 +120,6 @@ Internet access is for optional Google Drive backups. Automatic uploads require 
 
 ```
 app/src/main/java/com/example/bvonixvault/
-├── applock/          # Lock other apps (service, cover, unlock screen)
 ├── core/security/    # AES-GCM, Argon2id, biometric wrap, Keystore probe
 ├── data/             # Encrypted vault files, backups, preferences, gallery query
 ├── domain/           # Models, use cases, session, password policy
@@ -150,9 +143,8 @@ Key encrypted files live under `Context.noBackupFilesDir` (not included in Andro
 
 - **Forgotten password with no recovery key and no backup:** data on that device cannot be opened.
 - **Fingerprint unlock:** any fingerprint enrolled on the phone can unlock; adding a new fingerprint may invalidate the biometric key.
-- **Lock other apps:** not a hard security boundary; someone with the unlocked phone can disable the Accessibility service. Locked apps may flash briefly before the cover appears.
 - **Gallery original removal:** works for items imported via the in-app gallery path on Android 11+; Photo Picker items usually cannot be deleted by the app; Android always shows its own delete confirmation.
-- **Play release:** application id `com.gullhassanmalik.bvonixvault`, version 1.0.0, R8
+- **Play release:** application id `com.bvonix.vault`, version 1.0.0, R8
   optimization on for release. See `LAUNCH_AUDIT.md`, `PRIVACY_POLICY.md` and
   `PLAY_STORE_LISTING.md`. Release signing is read from a gitignored
   `keystore.properties` (see `keystore.properties.example`).
