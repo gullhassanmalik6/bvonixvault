@@ -121,9 +121,7 @@ class DriveBackupViewModel @Inject constructor(
     }
 
     fun refresh(activity: Activity) {
-        val token = accessToken ?: return connect(activity)
-        _state.value = _state.value.copy(busy = true, message = null)
-        viewModelScope.launch { onToken(token, refresh = true) }
+        connect(activity)
     }
 
     val options = automatic.options
@@ -154,7 +152,7 @@ class DriveBackupViewModel @Inject constructor(
 
     fun submit(passphrase: CharArray, enableAuto: Boolean) {
         val token = accessToken
-        if (token == null || _state.value.busy) {
+        if (token == null || _state.value.busy || !options.value.ready) {
             passphrase.wipe()
             return
         }
@@ -174,6 +172,7 @@ class DriveBackupViewModel @Inject constructor(
                             archive.prepare(temp, snapshot, credential) { index, count ->
                                 _state.value = _state.value.copy(progress = ImportProgress(index, count))
                             }
+                            _state.value = _state.value.copy(progress = null)
                             val job = currentCoroutineContext()
                             drive.upload(token, backupFileName(System.currentTimeMillis()), temp) { job.isActive }
                         } finally { temp.delete() }
@@ -187,6 +186,8 @@ class DriveBackupViewModel @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: OutOfMemoryError) {
+                _state.value = _state.value.copy(message = "Insufficient memory. Exclude large files and retry.")
             } catch (_: Exception) {
                 _state.value = _state.value.copy(message = "Could not confirm backup. Keep your originals, check storage and reconnect Drive.")
             } finally {

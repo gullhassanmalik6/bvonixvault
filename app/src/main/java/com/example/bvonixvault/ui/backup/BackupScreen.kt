@@ -140,7 +140,7 @@ fun BackupScreen(
                     "and your master password can't bring it back. A backup file kept outside the app is the only way to " +
                     "get your records back. On a fresh install, choose \u201cI already have a backup\u201d.",
             )
-            DriveBackupSection(snapshot = snapshot, onOpenRestore = onOpenRestore)
+            DriveBackupSection(snapshot = snapshot, onOpenRestore = onOpenRestore, viewModel = driveViewModel)
             SectionHeader("Backup history")
             if (snapshot.backups.isEmpty()) {
                 Text(

@@ -56,6 +56,11 @@ fun DriveBackupSection(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LaunchedEffect(options.verifiedAt) {
+        if (options.verifiedAt > 0 && state.connected && !state.busy) {
+            context.findActivity()?.let { viewModel.refresh(it) }
+        }
+    }
     val activity = context.findActivity()
     var askPassphrase by rememberSaveable { mutableStateOf(false) }
     val options by viewModel.options.collectAsStateWithLifecycle()
@@ -282,11 +287,12 @@ private fun DriveFileRow(
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(file.name, style = MaterialTheme.typography.titleSmall)
+        Text(if (file.name.startsWith("Auto-")) "Automatic backup" else file.name,
+            style = MaterialTheme.typography.titleSmall)
         Text(
             buildString {
                 append(formatSize(file.sizeBytes))
-                file.modifiedTime?.let { append(" · "); append(it.take(10)) }
+                file.modifiedTime?.let { append(" · "); append(it.take(16).replace("T", " ") + " UTC") }
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

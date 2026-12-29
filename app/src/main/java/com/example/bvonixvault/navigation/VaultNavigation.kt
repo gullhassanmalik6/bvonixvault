@@ -373,6 +373,7 @@ fun MainShell(
             RestoreScreen(
                 onBack = back,
                 onOpenVault = { navigator.switchTab(VaultRoute) },
+                onOpenDrive = { navigator.switchTab(BackupRoute) },
             )
         }
         entry<SecurityRoute> {

@@ -29,7 +29,10 @@ A privacy-first, **local-first** Android vault for personal data: records, notes
 
 ### Backup & restore
 - Encrypted `.svbackup` files you control (Storage Access Framework)
-- Optional **Include photos and videos** in encrypted backups (off by default)
+- Local encrypted backups include documents. Photos and videos are selected by default and can be omitted.
+- In Backup & Restore, connect Drive, choose individual records and files, then upload once or enable automatic backup with a separate passphrase.
+- Automatic copies are prepared while unlocked. WorkManager can finish encrypted uploads while locked on an unmetered connection. If preparation was interrupted, unlock again. A changed selection or vault creates a full replacement snapshot, so allow free space for staging. The app attempts to retain the two latest verified automatic copies per setup. Manual backups are separate.
+- On a new phone create a vault, choose Restore from Google Drive, connect the same account, select Restore beside the desired copy, enter its backup passphrase and review before merging. The recovery key for the local vault cannot unlock backups.
 - Readable export (checklist includes media records)
 - Fresh-install path: create a vault, then restore from an existing backup
 
@@ -115,7 +118,7 @@ For deeper detail see:
 | `USE_BIOMETRIC` | Fingerprint unlock |
 | Accessibility service (**optional**, user-enabled) | Lock other apps when they come to the front |
 
-**No `INTERNET` permission.** The app cannot phone home or upload vault contents on its own.
+Internet access is for optional Google Drive backups. Automatic uploads require separate opt-in.
 
 ---
 

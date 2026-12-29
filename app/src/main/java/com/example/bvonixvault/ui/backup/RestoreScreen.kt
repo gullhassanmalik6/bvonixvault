@@ -46,6 +46,7 @@ import com.example.bvonixvault.ui.vault.countLabel
 fun RestoreScreen(
     onBack: () -> Unit,
     onOpenVault: () -> Unit,
+    onOpenDrive: () -> Unit,
     viewModel: RestoreViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -113,6 +114,12 @@ fun RestoreScreen(
                     loading = state.busy,
                     onClick = { choose() },
                 )
+                VaultSecondaryButton(
+                    text = "Restore from Google Drive",
+                    enabled = !state.busy,
+                    onClick = onOpenDrive,
+                )
+                Text("Connect the same Google account in Backup & Restore. Choose Restore beside the backup, then enter its separate passphrase.", style = MaterialTheme.typography.bodySmall)
             }
             state.stage == RestoreStage.Passphrase -> PassphrasePanel(
                 fileName = state.fileName,

@@ -39,6 +39,7 @@ data class BackupOptions(
 
 private fun ByteArray.b64() = Base64.encodeToString(this, Base64.NO_WRAP)
 private fun String.bytes64() = Base64.decode(this, Base64.NO_WRAP)
+private fun String.accountTag() = MessageDigest.getInstance("SHA-256").digest(toByteArray()).b64()
 private fun JSONObject.ids(key: String): Set<String> {
     val items = optJSONArray(key) ?: return emptySet()
     return (0 until items.length()).mapTo(mutableSetOf()) { items.getString(it) }
@@ -106,12 +107,13 @@ class AutoBackup @Inject constructor(
             invalidate(json)
             change(json)
             save(json)
+            state.update { it.copy(excluded = json.ids("excluded"), automatic = json.has("credential")) }
             revision.update { it + 1 }
         }
     }
 
     suspend fun enable(token: String, credential: ByteArray) {
-        val account = drive.accountId(token)
+        val account = drive.accountId(token).accountTag()
         configure {
             it.put("account", account).put("credential", credential.b64())
             it.remove("snapshot")
@@ -144,24 +146,35 @@ class AutoBackup @Inject constructor(
 
     fun start() {
         scope.launch {
-            combine(repository.state, revision) { data, _ -> (data as? VaultDataState.Ready)?.snapshot }
-                .collectLatest { full ->
+            combine(repository.state, revision) { data, version -> (data as? VaultDataState.Ready)?.snapshot to version }
+                .collectLatest { (full, version) ->
                     if (full == null) {
                         state.value = BackupOptions()
                         return@collectLatest
                     }
                     try {
-                        val json = mutex.withLock { read() }
+                        val json = mutex.withLock {
+                            val current = read()
+                            // Files from an interrupted staging operation are ciphertext only.
+                            val pending = current.optString("job")
+                            dir.listFiles()?.filter { file ->
+                                file.name.endsWith(".tmp") || (file.extension in setOf("queue", "receipt") &&
+                                    file.nameWithoutExtension != pending)
+                            }?.forEach { it.delete() }
+                            current
+                        }
                         val enabled = json.has("credential")
                         val excluded = json.ids("excluded")
                         state.value = BackupOptions(true, enabled, excluded,
                             if (enabled) "Checking for changes…" else "Automatic backup is off",
                             json.optLong("verifiedAt"), json.ids("covered"))
                         if (!enabled) return@collectLatest
-                        delay(3000)
-                        prepare(full.forDrive(excluded), json, revision.value)
+                        if (!json.has("job")) delay(3000)
+                        prepare(full.forDrive(excluded), json, version)
                     } catch (e: CancellationException) {
                         throw e
+                    } catch (_: OutOfMemoryError) {
+                        state.update { it.copy(status = "Not enough memory. Exclude large files and retry.") }
                     } catch (_: Exception) {
                         state.update { it.copy(status = "Could not prepare backup. Check storage and retry.") }
                     }
@@ -194,6 +207,7 @@ class AutoBackup @Inject constructor(
             }
             return
         }
+        if (version != revision.value) return
         if (stamp == json.optString("snapshot")) {
             if (old.isNotBlank()) configure { }
             state.update { it.copy(status = "Selected items verified on Drive") }
@@ -241,7 +255,7 @@ class AutoBackup @Inject constructor(
         fun active() = !worker.isStopped && file.isFile && !receipt.exists()
         if (!active()) return@withContext true
         val token = (drive.authorize() as? DriveAuthResult.Ready)?.accessToken
-        if (token == null || drive.accountId(token) != worker.inputData.getString("account")) {
+        if (token == null || drive.accountId(token).accountTag() != worker.inputData.getString("account")) {
             state.update { it.copy(status = "Reconnect the original Google account and retry.") }
             return@withContext false
         }
