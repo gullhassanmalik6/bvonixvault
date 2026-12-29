@@ -309,6 +309,7 @@ class VaultRepository @Inject constructor(
     /** Deletes every vault data file. The caller removes the wrapped key. */
     suspend fun wipeAll() = withContext(Dispatchers.IO) {
         writeLock.withLock {
+            File(root, "drive").deleteRecursively()
             vaultFile.delete()
             documents.deleteAll()
             mutableState.value = VaultDataState.Locked

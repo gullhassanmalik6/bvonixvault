@@ -1,0 +1,19 @@
+name: Drive backup checks
+on:
+  push:
+    branches: [codex/drive-auto-backup-824a61b]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug

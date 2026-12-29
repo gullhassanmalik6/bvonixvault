@@ -74,9 +74,7 @@ class RestoreViewModel @Inject constructor(
     private val _state = MutableStateFlow(RestoreState())
     val state: StateFlow<RestoreState> = _state.asStateFlow()
 
-    init {
-        pendingRestore.take()?.let { onFileChosen(it) }
-    }
+
 
     private var fileBytes: ByteArray? = null
     private var restored: VaultSnapshot? = null
@@ -85,9 +83,26 @@ class RestoreViewModel @Inject constructor(
     private var streamUri: Uri? = null
     private var streamKey: ByteArray? = null
 
+    private var downloaded: java.io.File? = null
+
+    init {
+        pendingRestore.take()?.let { uri ->
+            downloaded = uri.path?.let { java.io.File(it) }?.takeIf {
+                it.parentFile == context.cacheDir && it.name.startsWith("drive-")
+            }
+            onFileChosen(uri)
+        }
+    }
+
+    private fun releaseDownload() {
+        downloaded?.delete()
+        downloaded = null
+    }
+
     fun expectExternalScreen() = guard.expectExternalScreen()
 
     fun restart() {
+        releaseDownload()
         wipeMemory()
         _state.value = RestoreState()
     }
@@ -96,7 +111,7 @@ class RestoreViewModel @Inject constructor(
         _state.update { it.copy(busy = true, error = null, failedAt = null) }
         viewModelScope.launch {
             try {
-                val name = withContext(Dispatchers.IO) {
+                val name = if (uri.scheme == "file") "Drive backup" else withContext(Dispatchers.IO) {
                     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                         if (it.moveToFirst()) it.getString(0) else null
                     }
@@ -236,7 +251,14 @@ class RestoreViewModel @Inject constructor(
                 var chunks = 0
                 while (true) {
                     val chunk = reader.next() ?: break
-                    chunk.bytes.wipe()
+                    try {
+                        val document = snapshot.documents.getOrNull(chunks / 2) ?: throw BackupDamagedException()
+                        if (chunks % 2 == 0) {
+                            if (chunk.kind != BackupChunkKind.FILE ||
+                                (chunk.bytes.isNotEmpty() && chunk.bytes.size.toLong() != document.sizeBytes)
+                            ) throw BackupDamagedException()
+                        } else if (chunk.kind != BackupChunkKind.THUMBNAIL) throw BackupDamagedException()
+                    } finally { chunk.bytes.wipe() }
                     chunks++
                 }
                 if (chunks != snapshot.documents.size * 2) throw BackupDamagedException()
@@ -265,7 +287,7 @@ class RestoreViewModel @Inject constructor(
                         backupRecords = snapshot.records.size,
                         newCategories = snapshot.categories.count { c -> c.id !in knownCategories },
                         newRecords = snapshot.records.count { r -> r.id !in knownRecords },
-                        backupFiles = snapshot.documents.count { d -> d.isMedia },
+                        backupFiles = snapshot.documents.size,
                     )
                 }
             } catch (_: InvalidCredentialException) {
@@ -308,7 +330,7 @@ class RestoreViewModel @Inject constructor(
                         try {
                             when {
                                 document.id in have -> Unit
-                                file.bytes.isEmpty() -> skipped++
+                                file.bytes.isEmpty() && document.sizeBytes > 0 -> skipped++
                                 else -> try {
                                     repository.addDocument(
                                         name = document.name,
@@ -359,6 +381,7 @@ class RestoreViewModel @Inject constructor(
                 if (mode == RestoreMode.Merge) repository.mergeFrom(snapshot) else repository.replaceFrom(snapshot)
                 val total = (repository.state.value as? VaultDataState.Ready)?.snapshot?.records?.size ?: 0
                 wipeMemory()
+                releaseDownload()
                 _state.update {
                     it.copy(
                         stage = RestoreStage.Done,
@@ -400,6 +423,7 @@ class RestoreViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        releaseDownload()
         wipeMemory()
     }
 }
