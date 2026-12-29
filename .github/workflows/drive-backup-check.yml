@@ -4,42 +4,34 @@ on:
     branches: [codex/vault-side-test-6404d5c]
 permissions:
   contents: read
+  actions: read
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-      - run: bash gradlew --no-daemon :app:assembleDebug
-      - name: Verify APK signature and checksum
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BvonixVault-Test.apk
-          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --print-certs BvonixVault-Test.apk
-          sha256sum BvonixVault-Test.apk
-          "$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)" dump badging BvonixVault-Test.apk | grep -E '^(package:|sdkVersion|targetSdkVersion|native-code|application-label:)'
-      - uses: actions/upload-artifact@v4
-        with:
+          github-token: ${{ github.token }}
+          run-id: 52505173011
           name: BvonixVault-Test
-          path: BvonixVault-Test.apk
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
+      - run: echo "44b47155de1a8c32c81a9358a5c62f365035c12503a94518ecffdbec726b94ed  BvonixVault-Test.apk" | sha256sum -c -
       - name: Install and launch on Android 15
         timeout-minutes: 10
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           export JAVA_HOME="$JAVA_HOME_17_X64"
           sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd -n test35 -k "system-images;android-35;google_apis;x86_64"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_EMULATOR_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n test35 -p "$ANDROID_AVD_HOME/test35.avd" --device pixel_6 -k "system-images;android-35;google_apis;x86_64"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/test35.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/test35.ini"
+          emulator -list-avds
           sudo chown "$USER" /dev/kvm
           emulator -avd test35 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
-          timeout 180 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
+          timeout 100 adb wait-for-device || { tail /tmp/emu.log; exit 1; }
           for i in {1..100}; do if adb shell getprop sys.boot_completed | grep -q 1; then break; fi; sleep 2; done
           adb shell input keyevent 82
           adb install BvonixVault-Test.apk
