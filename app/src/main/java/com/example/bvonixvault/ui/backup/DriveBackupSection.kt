@@ -55,6 +55,7 @@ fun DriveBackupSection(
     viewModel: DriveBackupViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val options by viewModel.options.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(options.verifiedAt) {
         if (options.verifiedAt > 0 && state.connected && !state.busy) {
@@ -63,7 +64,6 @@ fun DriveBackupSection(
     }
     val activity = context.findActivity()
     var askPassphrase by rememberSaveable { mutableStateOf(false) }
-    val options by viewModel.options.collectAsStateWithLifecycle()
     var enabling by rememberSaveable { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<DriveBackupFile?>(null) }
