@@ -54,7 +54,7 @@ private fun sectionsFor(kind: SecurityInfoKind): List<InfoSection> = when (kind)
         InfoSection(
             VaultIcons.Lock,
             "Internet only for Drive backups",
-            "Your records stay on this device. The only network use is the optional Google Drive backup: if you connect Drive and start a backup, the app uploads a backup file that was encrypted on this device first. Nothing else is sent anywhere.",
+            "Optional Google Drive backups are encrypted here first. Choose items separately for Drive. Automatic backup keeps a backup credential encrypted by the vault key on this device. Uploads can finish while locked. Turn it off to remove the credential. Existing copies stay on Drive.",
         ),
         InfoSection(
             VaultIcons.Folder,

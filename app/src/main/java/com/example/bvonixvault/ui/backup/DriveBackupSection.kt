@@ -15,6 +15,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.example.bvonixvault.data.drive.forDrive
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,11 +55,18 @@ fun DriveBackupSection(
     viewModel: DriveBackupViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val options by viewModel.options.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LaunchedEffect(options.verifiedAt) {
+        if (options.verifiedAt > 0 && state.connected && !state.busy) {
+            context.findActivity()?.let { viewModel.refresh(it) }
+        }
+    }
     val activity = context.findActivity()
     var askPassphrase by rememberSaveable { mutableStateOf(false) }
-    var includeMedia by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf<DriveBackupFile?>(null) }
+    var enabling by rememberSaveable { mutableStateOf(false) }
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<DriveBackupFile?>(null) }
     var showPermissionDialog by rememberSaveable { mutableStateOf(false) }
 
     val consentLauncher = rememberLauncherForActivityResult(
@@ -98,14 +107,14 @@ fun DriveBackupSection(
                     if (state.connected) {
                         "Connected. Backups stay in this app's private Drive folder, encrypted with your passphrase."
                     } else {
-                        "Optional. Uploads only encrypted backup files. Secure Vault still works fully offline."
+                        "Connect to browse backups or restore with your backup passphrase."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             StatusChip(
-                text = if (state.connected) "On" else "Optional",
+                text = if (state.connected) "Connected" else "Optional",
                 tone = if (state.connected) Tone.Success else Tone.Neutral,
             )
         }
@@ -115,12 +124,28 @@ fun DriveBackupSection(
         )
         if (state.busy) {
             Text(
-                state.progress?.let { "Preparing photos and videos: ${it.done + 1} of ${it.total}\u2026" }
+                state.progress?.let { "Preparing files: ${it.done + 1} of ${it.total}\u2026" }
                     ?: "Working with Google Drive\u2026",
                 style = MaterialTheme.typography.bodyMedium,
             )
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
+        if (options.ready) {
+            val selected = remember(snapshot, options.excluded) { snapshot.forDrive(options.excluded) }
+            Text("Drive selection", style = MaterialTheme.typography.titleSmall)
+            Text("${selected.records.size} of ${snapshot.records.size} records · ${selected.documents.size} of ${snapshot.documents.size} files · ${formatSize(selected.documents.sumOf { it.sizeBytes })} in files")
+            VaultTextButton(text = "Choose items", enabled = !state.busy, onClick = { selecting = true })
+            Text(options.status, style = MaterialTheme.typography.bodyMedium)
+            if (options.verifiedAt > 0) Text("Last automatic check · " + com.example.bvonixvault.ui.components.formatDateTime(options.verifiedAt))
+            if (options.automatic) {
+                VaultSecondaryButton(text = "Back up now on unmetered network", enabled = !state.busy, onClick = viewModel::retryAuto)
+                VaultTextButton(text = "Turn off automatic backup", enabled = !state.busy, onClick = viewModel::stopAuto)
+            } else if (state.connected) {
+                Text("Automatic backup prepares a full encrypted copy after changes while unlocked. Uploads can finish while locked on an unmetered network. The last two automatic copies are kept. Save your separate passphrase for recovery.")
+                VaultSecondaryButton(text = "Enable automatic backup", enabled = !state.busy,
+                    onClick = { enabling = true; askPassphrase = true })
+            }
+        } else if (options.status.isNotBlank()) Text(options.status)
         if (!state.connected) {
             VaultPrimaryButton(
                 text = "Connect Google Drive",
@@ -129,20 +154,11 @@ fun DriveBackupSection(
                 onClick = { showPermissionDialog = true },
             )
         } else {
-            val media = snapshot.documents.filter { it.isMedia }
-            if (media.isNotEmpty()) {
-                IncludeMediaRow(
-                    checked = includeMedia,
-                    onToggle = { includeMedia = !includeMedia },
-                    count = media.size,
-                    bytes = media.sumOf { it.sizeBytes },
-                )
-            }
             VaultPrimaryButton(
                 text = "Upload encrypted backup",
                 icon = VaultIcons.Upload,
-                enabled = !state.busy,
-                onClick = { askPassphrase = true },
+                enabled = !state.busy && options.ready,
+                onClick = { enabling = false; askPassphrase = true },
             )
             VaultSecondaryButton(
                 text = "Refresh Drive list",
@@ -226,17 +242,19 @@ fun DriveBackupSection(
         }
     }
 
+    if (selecting) {
+        DriveItemPicker(snapshot, options, state.busy, viewModel::toggle) { selecting = false }
+    }
     if (askPassphrase) {
         NewPassphraseDialog(
-            title = "Protect this Drive backup",
-            confirmLabel = "Upload to Drive",
+            title = if (enabling) "Protect automatic backups" else "Protect this Drive backup",
+            confirmLabel = if (enabling) "Enable automatic backup" else "Upload to Drive",
             rejection = viewModel::rejection,
             strength = viewModel::strength,
             onDismiss = { askPassphrase = false },
             onConfirm = { passphrase ->
                 askPassphrase = false
-                viewModel.stageUpload(passphrase, includeMedia)
-                viewModel.uploadStaged()
+                viewModel.submit(passphrase, enabling)
             },
         )
     }
@@ -269,11 +287,12 @@ private fun DriveFileRow(
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(file.name, style = MaterialTheme.typography.titleSmall)
+        Text(if (file.name.startsWith("Auto-")) "Automatic backup" else file.name,
+            style = MaterialTheme.typography.titleSmall)
         Text(
             buildString {
                 append(formatSize(file.sizeBytes))
-                file.modifiedTime?.let { append(" · "); append(it.take(10)) }
+                file.modifiedTime?.let { append(" · "); append(it.take(16).replace("T", " ") + " UTC") }
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

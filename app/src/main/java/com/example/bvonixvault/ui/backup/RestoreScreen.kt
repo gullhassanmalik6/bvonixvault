@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import com.example.bvonixvault.ui.vault.countLabel
 fun RestoreScreen(
     onBack: () -> Unit,
     onOpenVault: () -> Unit,
+    onOpenDrive: () -> Unit,
     viewModel: RestoreViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -81,7 +81,7 @@ fun RestoreScreen(
                 )
                 Text(
                     if (state.failedAt == RestoreStage.Restoring) {
-                        "Your existing records were not changed. Photos and videos already restored stay in your library."
+                        "Your existing records were not changed. Files already restored stay in your library."
                     } else {
                         "Nothing in your vault was changed."
                     },
@@ -114,6 +114,12 @@ fun RestoreScreen(
                     loading = state.busy,
                     onClick = { choose() },
                 )
+                VaultSecondaryButton(
+                    text = "Restore from Google Drive",
+                    enabled = !state.busy,
+                    onClick = onOpenDrive,
+                )
+                Text("Connect the same Google account in Backup & Restore. Choose Restore beside the backup, then enter its separate passphrase.", style = MaterialTheme.typography.bodySmall)
             }
             state.stage == RestoreStage.Passphrase -> PassphrasePanel(
                 fileName = state.fileName,
@@ -152,7 +158,7 @@ fun RestoreScreen(
                             Checkbox(checked = state.restoreFiles, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Also restore ${countLabel(state.backupFiles, "photo or video")}",
+                                    "Also restore ${countLabel(state.backupFiles, "file")}",
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
                                 Text(
@@ -188,7 +194,7 @@ fun RestoreScreen(
             }
             else -> BusyPanel(
                 if (state.filesTotal > 0) {
-                    "Restoring photos and videos: ${state.filesDone + 1} of ${state.filesTotal}\u2026"
+                    "Restoring files: ${state.filesDone + 1} of ${state.filesTotal}\u2026"
                 } else {
                     "Restoring your records\u2026"
                 },
@@ -222,7 +228,7 @@ private fun PassphrasePanel(
     onCheck: (CharArray) -> Unit,
     onChooseOther: () -> Unit,
 ) {
-    val field = rememberTextFieldState()
+    val field = remember { androidx.compose.foundation.text.input.TextFieldState() }
     var revealed by remember { mutableStateOf(false) }
     VaultCard {
         Text(fileName, style = MaterialTheme.typography.titleSmall)
@@ -289,9 +295,9 @@ private fun ModeCard(
 private fun DonePanel(records: Int, files: Int, skipped: Int, onOpenVault: () -> Unit) {
     EmptyState(
         icon = VaultIcons.CheckCircle,
-        title = "Restore complete",
+        title = if (skipped > 0) "Partial restore" else "Restore complete",
         body = "Your vault now has ${countLabel(records, "record")}." +
-            (if (files > 0) " Added ${countLabel(files, "photo or video")}." else "") +
+            (if (files > 0) " Added ${countLabel(files, "file")}." else "") +
             (if (skipped > 0) " ${countLabel(skipped, "item")} could not be restored." else ""),
         actionLabel = "Open My Vault",
         onAction = onOpenVault,

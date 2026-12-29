@@ -1,7 +1,6 @@
 package com.example.bvonixvault.ui.backup
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,8 +42,8 @@ fun NewPassphraseDialog(
     onDismiss: () -> Unit,
     onConfirm: (CharArray) -> Unit,
 ) {
-    val first = rememberTextFieldState()
-    val second = rememberTextFieldState()
+    val first = remember { androidx.compose.foundation.text.input.TextFieldState() }
+    val second = remember { androidx.compose.foundation.text.input.TextFieldState() }
     var revealed by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val meter = remember(first.text) {
@@ -75,7 +74,7 @@ fun NewPassphraseDialog(
         },
     ) {
         Text(
-            "This passphrase locks the file. It is separate from your master password.",
+            "Keep this separate passphrase somewhere safe. You need it to restore on a new phone. Your master password and recovery key cannot replace it.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

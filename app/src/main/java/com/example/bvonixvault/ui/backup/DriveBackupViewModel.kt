@@ -12,14 +12,10 @@ import com.example.bvonixvault.data.drive.DriveAuthResult
 import com.example.bvonixvault.data.drive.DriveBackupClient
 import com.example.bvonixvault.data.drive.DriveBackupFile
 import com.example.bvonixvault.data.drive.PendingRestoreUri
-import com.example.bvonixvault.data.vault.BackupChunkKind
 import com.example.bvonixvault.data.vault.BackupCodec
-import com.example.bvonixvault.data.vault.VaultLockedException
 import com.example.bvonixvault.data.vault.VaultRepository
 import com.example.bvonixvault.domain.model.BackupEntry
 import com.example.bvonixvault.domain.model.VaultDataState
-import com.example.bvonixvault.domain.model.VaultDocument
-import com.example.bvonixvault.domain.model.VaultSnapshot
 import com.example.bvonixvault.domain.policy.MasterPasswordPolicy
 import com.example.bvonixvault.ui.components.backupFileName
 import com.example.bvonixvault.ui.gate.AutoLockGuard
@@ -33,8 +29,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.util.UUID
+import com.example.bvonixvault.data.drive.AutoBackup
+import com.example.bvonixvault.data.drive.DriveArchive
+import com.example.bvonixvault.data.drive.forDrive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import javax.inject.Inject
 
 data class DriveUiState(
@@ -54,6 +53,8 @@ data class DriveUiState(
 class DriveBackupViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val drive: DriveBackupClient,
+    private val automatic: AutoBackup,
+    private val archive: DriveArchive,
     private val repository: VaultRepository,
     private val codec: BackupCodec,
     private val policy: MasterPasswordPolicy,
@@ -64,9 +65,6 @@ class DriveBackupViewModel @Inject constructor(
     val state: StateFlow<DriveUiState> = _state.asStateFlow()
 
     private var accessToken: String? = null
-    private var stagedPassphrase: CharArray? = null
-    private var stagedIncludeMedia: Boolean = false
-
     fun expectExternalScreen() = guard.expectExternalScreen()
 
     fun clearMessage() {
@@ -123,83 +121,75 @@ class DriveBackupViewModel @Inject constructor(
     }
 
     fun refresh(activity: Activity) {
-        val token = accessToken ?: return connect(activity)
-        _state.value = _state.value.copy(busy = true, message = null)
-        viewModelScope.launch { onToken(token, refresh = true) }
+        connect(activity)
     }
 
-    fun disconnect() {
-        accessToken = null
-        _state.value = DriveUiState(message = "Disconnected from Google Drive. Local backups are unchanged.")
-    }
+    val options = automatic.options
 
-    fun stageUpload(passphrase: CharArray, includeMedia: Boolean) {
-        stagedPassphrase?.wipe()
-        stagedPassphrase = passphrase
-        stagedIncludeMedia = includeMedia
-    }
-
-    fun cancelStaged() {
-        stagedPassphrase?.wipe()
-        stagedPassphrase = null
-    }
-
-    fun uploadStaged() {
-        val passphrase = stagedPassphrase
-        stagedPassphrase = null
-        val includeMedia = stagedIncludeMedia
-        if (passphrase == null) {
-            _state.value = _state.value.copy(message = "That Drive backup was not started. Please try again.")
-            return
+    private fun change(action: suspend () -> Unit) {
+        if (_state.value.busy) return
+        _state.value = _state.value.copy(busy = true)
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(message = "Backup settings could not be changed. Check your connection and unlock the vault.")
+            } finally { _state.value = _state.value.copy(busy = false) }
         }
+    }
+
+    fun toggle(key: String) = change { automatic.toggle(key) }
+    fun retryAuto() = change { automatic.retry() }
+    fun stopAuto() = change { automatic.disable() }
+
+    fun disconnect() = change {
+        automatic.disable()
+        accessToken = null
+        _state.value = DriveUiState(message = "Disconnected. Existing Drive backups are unchanged.")
+    }
+
+    fun submit(passphrase: CharArray, enableAuto: Boolean) {
         val token = accessToken
-        if (token == null) {
+        if (token == null || _state.value.busy || !options.value.ready) {
             passphrase.wipe()
-            _state.value = _state.value.copy(
-                message = "Connect Google Drive first, then upload the backup.",
-            )
             return
         }
         _state.value = _state.value.copy(busy = true, message = null)
         viewModelScope.launch {
             try {
-                val full = (repository.state.value as? VaultDataState.Ready)?.snapshot
-                    ?: throw IllegalStateException("Vault is not open")
-                val media = if (includeMedia) {
-                    full.documents.filter { it.isMedia }.sortedBy { it.addedAt }
-                } else {
-                    emptyList()
+                val snapshot = (repository.state.value as VaultDataState.Ready).snapshot.forDrive(options.value.excluded)
+                val uploaded = withContext(Dispatchers.IO) {
+                    val credential = codec.scheduleCredential(passphrase)
+                    try {
+                        if (enableAuto) {
+                            automatic.enable(token, credential)
+                            return@withContext null
+                        }
+                        val temp = java.io.File.createTempFile("upload-", ".svbackup", context.cacheDir)
+                        try {
+                            archive.prepare(temp, snapshot, credential) { index, count ->
+                                _state.value = _state.value.copy(progress = ImportProgress(index, count))
+                            }
+                            _state.value = _state.value.copy(progress = null)
+                            val job = currentCoroutineContext()
+                            drive.upload(token, backupFileName(System.currentTimeMillis()), temp) { job.isActive }
+                        } finally { temp.delete() }
+                    } finally { credential.wipe() }
                 }
-                val fileName = backupFileName(System.currentTimeMillis())
-                val bytes = buildBackupBytes(full, media, passphrase)
-                val uploaded = try {
-                    withContext(Dispatchers.IO) { drive.upload(token, fileName, bytes) }
-                } finally {
-                    bytes.wipe()
+                if (uploaded != null) {
+                    repository.recordBackup(BackupEntry(uploaded.id, System.currentTimeMillis(), "Google Drive",
+                        uploaded.name, uploaded.sizeBytes, true))
+                    onToken(token, refresh = true)
+                    _state.value = _state.value.copy(message = "Verified on Drive · ${snapshot.records.size} records and ${snapshot.documents.size} files")
                 }
-                repository.recordBackup(
-                    BackupEntry(
-                        id = UUID.randomUUID().toString(),
-                        createdAt = System.currentTimeMillis(),
-                        destination = "Google Drive",
-                        fileName = uploaded.name,
-                        sizeBytes = uploaded.sizeBytes,
-                        verified = true,
-                    ),
-                )
-                onToken(token, refresh = true)
-                _state.value = _state.value.copy(
-                    message = "Uploaded to Google Drive: ${uploaded.name}. " +
-                        "It opens only with the passphrase you set.",
-                )
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                _state.value = _state.value.copy(
-                    busy = false,
-                    progress = null,
-                    message = exception.message ?: "The Drive upload failed. Nothing was sent.",
-                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: OutOfMemoryError) {
+                _state.value = _state.value.copy(message = "Insufficient memory. Exclude large files and retry.")
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(message = "Could not confirm backup. Keep your originals, check storage and reconnect Drive.")
             } finally {
                 passphrase.wipe()
                 _state.value = _state.value.copy(busy = false, progress = null)
@@ -207,7 +197,6 @@ class DriveBackupViewModel @Inject constructor(
         }
     }
 
-    /** Surfaces a connection error when the Activity is missing or Google's UI cannot open. */
     fun connectFailedFallback(message: String) {
         _state.value = _state.value.copy(busy = false, pendingConsent = null, message = message)
     }
@@ -222,12 +211,15 @@ class DriveBackupViewModel @Inject constructor(
         _state.value = _state.value.copy(busy = true, message = null)
         viewModelScope.launch {
             try {
-                val bytes = withContext(Dispatchers.IO) { drive.download(token, file.id) }
                 val cache = withContext(Dispatchers.IO) {
-                    val out = java.io.File(context.cacheDir, "drive-${file.id}.svbackup")
-                    out.writeBytes(bytes)
-                    bytes.wipe()
-                    Uri.fromFile(out)
+                    val out = java.io.File.createTempFile("drive-", ".svbackup", context.cacheDir)
+                    try {
+                        drive.download(token, file, out)
+                        Uri.fromFile(out)
+                    } catch (e: Exception) {
+                        out.delete()
+                        throw e
+                    }
                 }
                 pendingRestore.set(cache)
                 _state.value = _state.value.copy(busy = false)
@@ -249,6 +241,7 @@ class DriveBackupViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { drive.delete(token, file.id) }
+                automatic.forget(file.id)
                 onToken(token, refresh = true)
                 _state.value = _state.value.copy(message = "Removed ${file.name} from Google Drive.")
             } catch (exception: Exception) {
@@ -281,55 +274,5 @@ class DriveBackupViewModel @Inject constructor(
                 message = exception.message ?: "Connected, but the Drive list could not be loaded.",
             )
         }
-    }
-
-    private suspend fun buildBackupBytes(
-        full: VaultSnapshot,
-        media: List<VaultDocument>,
-        passphrase: CharArray,
-    ): ByteArray = withContext(Dispatchers.IO) {
-        if (media.isEmpty()) {
-            return@withContext codec.create(
-                full.copy(documents = emptyList(), backups = emptyList()),
-                passphrase.copyOf(),
-            )
-        }
-        val buffer = ByteArrayOutputStream()
-        codec.startStream(buffer, passphrase.copyOf()).use { writer ->
-            writer.addSnapshot(full.copy(documents = media, backups = emptyList()))
-            media.forEachIndexed { index, document ->
-                _state.value = _state.value.copy(progress = ImportProgress(index, media.size))
-                var file = ByteArray(0)
-                try {
-                    file = repository.readDocument(document)
-                } catch (exception: VaultLockedException) {
-                    throw exception
-                } catch (exception: CancellationException) {
-                    throw exception
-                } catch (_: Exception) {
-                    // Empty chunk marks a skipped file; restore already handles that.
-                } catch (_: OutOfMemoryError) {
-                    // Same as local backup path.
-                }
-                try {
-                    writer.add(BackupChunkKind.FILE, file)
-                } finally {
-                    file.wipe()
-                }
-                val thumbnail = repository.readThumbnail(document)
-                try {
-                    writer.add(BackupChunkKind.THUMBNAIL, thumbnail ?: ByteArray(0))
-                } finally {
-                    thumbnail?.wipe()
-                }
-            }
-            writer.finish()
-        }
-        buffer.toByteArray()
-    }
-
-    override fun onCleared() {
-        cancelStaged()
-        super.onCleared()
     }
 }

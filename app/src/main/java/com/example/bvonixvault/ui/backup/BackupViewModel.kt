@@ -167,7 +167,9 @@ class BackupViewModel @Inject constructor(
                 val full = (repository.state.value as? VaultDataState.Ready)?.snapshot
                     ?: throw IllegalStateException("Vault is not open")
                 val snapshot = filtered(full, pending.categoryIds)
-                val media = if (pending.includeMedia && (pending.categoryIds == null || DefaultCategoryIds.MEDIA in pending.categoryIds)) {
+                val media = if (pending.categoryIds == null) {
+                    full.documents.filter { !it.isMedia || pending.includeMedia }
+                } else if (pending.includeMedia && DefaultCategoryIds.MEDIA in pending.categoryIds) {
                     full.documents.filter { it.isMedia }.sortedBy { it.addedAt }
                 } else {
                     emptyList()
@@ -209,11 +211,13 @@ class BackupViewModel @Inject constructor(
                         ),
                     )
                 }
-                if (verified) {
+                if (skipped > 0) {
+                    onResult(false, "Partial backup. $skipped files could not be read. Keep your originals and retry.")
+                } else if (verified) {
                     val included = when {
                         media.isEmpty() -> ""
-                        skipped == 0 -> " It includes ${countLabel(media.size, "photo or video")}."
-                        else -> " It includes ${media.size - skipped} of ${media.size} photos and videos. " +
+                        skipped == 0 -> " It includes ${countLabel(media.size, "file")}."
+                        else -> " It includes ${media.size - skipped} of ${media.size} files. " +
                             "$skipped could not be read."
                     }
                     onResult(true, "Saved and checked: $fileName. It opens with your passphrase.$included")
@@ -223,7 +227,7 @@ class BackupViewModel @Inject constructor(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {
-                onResult(false, "The file could not be written. Nothing was saved.")
+                onResult(false, "Backup could not be confirmed. Keep the originals and retry.")
             } finally {
                 pending.passphrase.wipe()
                 _busy.value = false
@@ -279,7 +283,7 @@ class BackupViewModel @Inject constructor(
         }
         _backupProgress.value = null
         StreamResult(
-            verified = verifyStream(uri, passphrase, snapshot.records.size, snapshot.categories.size, media.size),
+            verified = skipped == 0 && verifyStream(uri, passphrase, snapshot.records.size, snapshot.categories.size, media.size),
             skipped = skipped,
         )
     }

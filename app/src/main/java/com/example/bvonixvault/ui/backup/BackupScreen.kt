@@ -56,7 +56,7 @@ fun BackupScreen(
     val vault by viewModel.vault.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     var askPassphrase by rememberSaveable { mutableStateOf(false) }
-    var includeMedia by rememberSaveable { mutableStateOf(false) }
+    var includeMedia by rememberSaveable { mutableStateOf(true) }
     val backupProgress by viewModel.backupProgress.collectAsStateWithLifecycle()
     val driveState by driveViewModel.state.collectAsStateWithLifecycle()
     var toast by remember { mutableStateOf<String?>(null) }
@@ -84,7 +84,7 @@ fun BackupScreen(
     ) {
         if (busy) {
             Text(
-                backupProgress?.let { "Adding photos and videos: ${it.done + 1} of ${it.total}\u2026" }
+                backupProgress?.let { "Adding files: ${it.done + 1} of ${it.total}\u2026" }
                     ?: "Encrypting and checking your backup\u2026",
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -129,9 +129,8 @@ fun BackupScreen(
             InfoBanner(
                 tone = Tone.Neutral,
                 title = "What's in a backup",
-                text = "Categories and records, including the details you filled in for photos and videos. " +
-                    "Photos and videos are included only if you tick the box when you make a backup, and it makes the file " +
-                    "bigger. Documents and backup history are never included, so keep your own copies of important files.",
+                text = "Local backups include categories, records, notes and documents. Photos and videos are optional. " +
+                    "Drive has separate item controls. Backup history is not exported. Keep the backup passphrase outside this phone.",
                 icon = VaultIcons.Info,
             )
             InfoBanner(
@@ -141,7 +140,7 @@ fun BackupScreen(
                     "and your master password can't bring it back. A backup file kept outside the app is the only way to " +
                     "get your records back. On a fresh install, choose \u201cI already have a backup\u201d.",
             )
-            DriveBackupSection(snapshot = snapshot, onOpenRestore = onOpenRestore)
+            DriveBackupSection(snapshot = snapshot, onOpenRestore = onOpenRestore, viewModel = driveViewModel)
             SectionHeader("Backup history")
             if (snapshot.backups.isEmpty()) {
                 Text(

@@ -30,7 +30,7 @@ class BackupUnsupportedVersionException : Exception()
  * so a backup opens on another phone with the passphrase alone.
  *
  * This layout contains records and categories only. Version 2 (see [startStream]) can also carry
- * photos and videos. Documents and backup history are never included.
+ * all file types. Backup history is excluded.
  */
 class BackupCodec @Inject constructor(
     private val cipher: AesGcmCipher,
@@ -135,6 +135,28 @@ class BackupCodec @Inject constructor(
             key?.wipe()
             salt.wipe()
         }
+    }
+
+    /** Reuse the password-derived credential for scheduled v2 snapshots. Each chunk
+     * still gets a fresh random nonce. The caller seals the credential with the vault key. */
+    internal fun scheduleCredential(passphrase: CharArray, parameters: KdfParameters = KdfParameters.PRODUCTION): ByteArray {
+        val salt = SecureBytes.next(SALT_LENGTH)
+        val key = deriver.derive(passphrase, salt, parameters)
+        return try { header(parameters, salt, STREAM_VERSION) + key } finally { key.wipe() }
+    }
+
+    internal fun scheduledWriter(out: OutputStream, credential: ByteArray): BackupStreamWriter {
+        val input = credential.inputStream()
+        val parsed = readStreamHeader(input)
+        require(input.available() == AesGcmCipher.KEY_SIZE_BYTES)
+        out.write(parsed.header)
+        return BackupStreamWriter(out, input.readBytes(), parsed.header, cipher)
+    }
+
+    internal fun scheduledReader(input: InputStream, credential: ByteArray): BackupStreamReader {
+        val parsed = readStreamHeader(credential.inputStream())
+        val key = credential.copyOfRange(parsed.header.size, credential.size)
+        return try { openStreamWithKey(input, key) } finally { key.wipe() }
     }
 
     /** Opens a version 2 backup for reading, deriving the key from [passphrase] (which the caller wipes). */

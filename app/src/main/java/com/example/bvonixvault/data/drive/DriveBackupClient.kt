@@ -1,5 +1,9 @@
 package com.example.bvonixvault.data.drive
 
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
@@ -41,7 +45,7 @@ sealed interface DriveAuthResult {
  * private Drive app-data folder (`drive.appdata`). Google never sees the passphrase. The vault
  * still works fully without Drive.
  *
- * Authorization must be started with an [Activity] so Google can show the account / permission UI.
+ * Only the foreground Activity can resolve consent. Workers must pause instead.
  */
 @Singleton
 class DriveBackupClient @Inject constructor(
@@ -64,13 +68,13 @@ class DriveBackupClient @Inject constructor(
      * Asks Google for access to this app's Drive app-data folder.
      * Pass the visible [Activity] so the account picker / permission screen can open.
      */
-    fun authorize(activity: Activity): DriveAuthResult {
+    fun authorize(activity: Context = appContext): DriveAuthResult {
         playServicesMessage()?.let { return DriveAuthResult.Failed(it) }
         return try {
             val request = AuthorizationRequest.builder()
                 .setRequestedScopes(listOf(Scope(SCOPE_APPDATA)))
                 .build()
-            val result = Tasks.await(Identity.getAuthorizationClient(activity).authorize(request))
+            val result = Tasks.await((if (activity is Activity) Identity.getAuthorizationClient(activity) else Identity.getAuthorizationClient(appContext)).authorize(request))
             when {
                 result.hasResolution() -> {
                     val intent = result.pendingIntent
@@ -101,77 +105,96 @@ class DriveBackupClient @Inject constructor(
         DriveAuthResult.Failed(humanMessage(exception))
     }
 
-    fun upload(accessToken: String, fileName: String, bytes: ByteArray): DriveBackupFile {
-        val metadata = JSONObject()
-            .put("name", fileName)
+    fun accountId(token: String): String {
+        val request = Request.Builder()
+            .url("https://www.googleapis.com/drive/v3/about?fields=user(permissionId)")
+            .header("Authorization", "Bearer $token").build()
+        return http.newCall(request).execute().use {
+            if (!it.isSuccessful) throw IOException("Reconnect Google Drive.")
+            JSONObject(it.body!!.string()).getJSONObject("user").getString("permissionId").also { id ->
+                require(id.isNotBlank())
+            }
+        }
+    }
+
+    /** Drive resumable session. Keep session URLs and bearer tokens out of persistent storage. */
+    fun upload(token: String, name: String, source: File, active: () -> Boolean = { true }): DriveBackupFile {
+        val metadata = JSONObject().put("name", name)
             .put("parents", org.json.JSONArray().put("appDataFolder"))
-            .toString()
-        val boundary = "secure_vault_" + System.currentTimeMillis()
-        val preamble = (
-            "--$boundary\r\n" +
-                "Content-Type: application/json; charset=UTF-8\r\n\r\n" +
-                "$metadata\r\n" +
-                "--$boundary\r\n" +
-                "Content-Type: application/octet-stream\r\n\r\n"
-            ).toByteArray(Charsets.UTF_8)
-        val epilogue = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
-        val bodyBytes = ByteArray(preamble.size + bytes.size + epilogue.size)
-        System.arraycopy(preamble, 0, bodyBytes, 0, preamble.size)
-        System.arraycopy(bytes, 0, bodyBytes, preamble.size, bytes.size)
-        System.arraycopy(epilogue, 0, bodyBytes, preamble.size + bytes.size, epilogue.size)
         val request = Request.Builder()
-            .url("$UPLOAD_URL?uploadType=multipart&fields=id,name,size,modifiedTime")
-            .header("Authorization", "Bearer $accessToken")
-            .post(bodyBytes.toRequestBody("multipart/related; boundary=$boundary".toMediaType()))
-            .build()
-        try {
+            .url("$UPLOAD_URL?uploadType=resumable&fields=id,name,size,modifiedTime,sha256Checksum")
+            .header("Authorization", "Bearer $token")
+            .header("X-Upload-Content-Type", "application/octet-stream")
+            .header("X-Upload-Content-Length", source.length().toString())
+            .post(metadata.toString().toRequestBody("application/json".toMediaType())).build()
+        val location = http.newCall(request).execute().use {
+            if (!it.isSuccessful) throw IOException("Drive did not start the upload (${it.code}).")
+            checkNotNull(it.header("Location")).toHttpUrl()
+        }
+        check(location.isHttps && (location.host == "googleapis.com" || location.host.endsWith(".googleapis.com")))
+        val client = http.newBuilder().followRedirects(false).build()
+        val length = source.length()
+        val buffer = ByteArray(4 * 1024 * 1024)
+        val digest = MessageDigest.getInstance("SHA-256")
+        source.inputStream().use { file ->
+            var offset = 0L
+            while (offset < length) {
+                if (!active()) throw IOException("Backup cancelled.")
+                val count = minOf(buffer.size.toLong(), length - offset).toInt()
+                java.io.DataInputStream(file).readFully(buffer, 0, count)
+                digest.update(buffer, 0, count)
+                val end = offset + count - 1
+                val put = Request.Builder().url(location)
+                    .header("Content-Range", "bytes $offset-$end/$length")
+                    .put(buffer.toRequestBody("application/octet-stream".toMediaType(), 0, count)).build()
+                client.newCall(put).execute().use { response ->
+                    if (response.code == 308) {
+                        if (response.header("Range") != "bytes=0-$end") throw IOException("Incomplete upload.")
+                    } else {
+                        if (!response.isSuccessful || end + 1 != length) throw IOException("Upload failed (${response.code}).")
+                        val result = JSONObject(response.body!!.string())
+                        val remote = parseFile(result)
+                        val expected = digest.digest().joinToString("") { "%02x".format(it) }
+                        if (remote.sizeBytes != length || result.optString("sha256Checksum") != expected) {
+                            throw IOException("Drive upload could not be verified. Keep your local files.")
+                        }
+                        return remote
+                    }
+                }
+                offset += count
+            }
+        }
+        throw IOException("Drive did not confirm the upload.")
+    }
+
+    fun list(accessToken: String): List<DriveBackupFile> = buildList {
+        var page: String? = null
+        do {
+            val url = FILES_URL.toHttpUrl().newBuilder()
+                .addQueryParameter("spaces", "appDataFolder")
+                .addQueryParameter("fields", "nextPageToken,files(id,name,size,modifiedTime)")
+                .addQueryParameter("orderBy", "modifiedTime desc")
+                .addQueryParameter("pageSize", "100")
+                .addQueryParameter("q", "trashed = false and name contains '.svbackup'")
+            page?.let { url.addQueryParameter("pageToken", it) }
+            val request = Request.Builder().url(url.build()).header("Authorization", "Bearer $accessToken").build()
             http.newCall(request).execute().use { response ->
-                val text = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    throw IllegalStateException(driveError(text) ?: "Upload failed (${response.code})")
-                }
-                return parseFile(JSONObject(text))
+                if (!response.isSuccessful) throw IOException("Drive listing failed (${response.code}).")
+                val json = JSONObject(response.body!!.string())
+                val files = json.getJSONArray("files")
+                for (i in 0 until files.length()) add(parseFile(files.getJSONObject(i)))
+                page = json.optString("nextPageToken").ifBlank { null }
             }
-        } finally {
-            bodyBytes.fill(0)
-        }
+        } while (page != null)
     }
 
-    fun list(accessToken: String): List<DriveBackupFile> {
-        val url = "$FILES_URL?spaces=appDataFolder&fields=files(id,name,size,modifiedTime)" +
-            "&orderBy=modifiedTime desc&pageSize=50" +
-            "&q=${java.net.URLEncoder.encode("name contains '.svbackup'", Charsets.UTF_8.name())}"
-        val request = Request.Builder()
-            .url(url)
-            .header("Authorization", "Bearer $accessToken")
-            .get()
-            .build()
+    fun download(accessToken: String, file: DriveBackupFile, output: File) {
+        val request = Request.Builder().url("$FILES_URL/${file.id}?alt=media")
+            .header("Authorization", "Bearer $accessToken").build()
         http.newCall(request).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IllegalStateException(driveError(text) ?: "Listing failed (${response.code})")
-            }
-            val files = JSONObject(text).optJSONArray("files") ?: return emptyList()
-            return buildList {
-                for (i in 0 until files.length()) {
-                    add(parseFile(files.getJSONObject(i)))
-                }
-            }
-        }
-    }
-
-    fun download(accessToken: String, fileId: String): ByteArray {
-        val request = Request.Builder()
-            .url("$FILES_URL/$fileId?alt=media")
-            .header("Authorization", "Bearer $accessToken")
-            .get()
-            .build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                val text = response.body?.string().orEmpty()
-                throw IllegalStateException(driveError(text) ?: "Download failed (${response.code})")
-            }
-            return response.body?.bytes() ?: throw IllegalStateException("The Drive file was empty.")
+            if (!response.isSuccessful) throw IOException("Download failed (${response.code}).")
+            val size = output.outputStream().use { response.body!!.byteStream().copyTo(it) }
+            if (size == 0L || size != file.sizeBytes) throw IOException("Incomplete download.")
         }
     }
 

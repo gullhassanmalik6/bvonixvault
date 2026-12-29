@@ -59,8 +59,7 @@ could turn the service off.
 Create an encrypted backup file and keep it wherever you like, then restore it
 on a fresh install. If you prefer, you can also keep that encrypted backup in
 your own Google Drive (optional, in the app's private Drive folder) and
-restore from there. Photos and videos can be included in the encrypted backup
-(off by default). A readable export is also available if you ever want your
+restore from there. Documents, photos and videos are supported. Choose individual Drive items and opt in to automatic encrypted backup if desired. A readable export is also available if you ever want your
 records in plain form — treat that file as sensitive.
 
 **Honest limits**
@@ -81,7 +80,7 @@ Keep your recovery key somewhere safe.
 - Does your app collect or share any of the required user data types? **No**
   - Rationale: all vault data stays in on-device encrypted storage and the
     developer receives nothing. The only off-device transfer is the optional
-    Google Drive backup the user starts themselves, which sends an encrypted
+    Google Drive backup the user starts or enables, which sends an encrypted
     backup file to the user's own Google Drive account (app-private folder) —
     user-directed storage, not collection by, or sharing with, us. Exports
     likewise happen only when the user explicitly saves/shares a file. The
