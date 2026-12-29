@@ -91,7 +91,7 @@ fun DashedActionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val border = MaterialTheme.colorScheme.outline
+    val border = MaterialTheme.colorScheme.primary.copy(alpha = .65f)
     val radius = 16.dp
     Row(
         modifier = modifier

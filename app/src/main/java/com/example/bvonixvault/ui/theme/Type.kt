@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Scale from the design system:
- * Display 28 Bold, Title 22 SemiBold, Heading 18 SemiBold, Body 16,
+ * Display 28 Bold, Title 24 Bold, Heading 18 SemiBold, Body 16,
  * Label 14 Medium, Caption 12. The system font and sp units are kept so
  * Android font scaling works. Nothing is smaller than 12 sp.
  */
@@ -23,9 +23,10 @@ val VaultTypography = Typography(
         lineHeight = 28.sp,
     ),
     titleLarge = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
     ),
     titleMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
@@ -50,7 +51,7 @@ val VaultTypography = Typography(
         lineHeight = 16.sp,
     ),
     labelLarge = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),

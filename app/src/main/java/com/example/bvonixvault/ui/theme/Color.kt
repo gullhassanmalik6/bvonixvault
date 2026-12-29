@@ -8,16 +8,17 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // Brand palette from the Bvonix Vault design system.
-val Navy900 = Color(0xFF0B1A2F)
-val Navy950 = Color(0xFF0A1220)
-val Slate600 = Color(0xFF5B6B80)
-val Mist50 = Color(0xFFF5F7FA)
-val Teal700 = Color(0xFF0F766E)
-val Emerald500 = Color(0xFF14B8A6)
-val Mint400 = Color(0xFF2DD4BF)
+val Ink = Color(0xFF201915)
+val Espresso = Color(0xFF191410)
+val Cocoa = Color(0xFF675549)
+val Cream = Color(0xFFFFF8F2)
+val Ember = Color(0xFFBA4400)
+val Citrus = Color(0xFFD34E00)
+val Tangerine = Color(0xFFFF850D)
+val Apricot = Color(0xFFFFB475)
 
 /**
- * Roles that Material 3 does not define: success, warning, the navy hero
+ * Roles that Material 3 does not define: success, warning, the highlighted
  * surface, and icon tiles. Colour is never the only signal for these roles.
  * Each one is paired with text or an icon at the call site.
  */
@@ -46,14 +47,14 @@ val LightVaultColors = VaultColors(
     warning = Color(0xFFB45309),
     warningContainer = Color(0xFFFEF3E2),
     onWarningContainer = Color(0xFF7A3B05),
-    hero = Navy900,
-    onHero = Color(0xFFFFFFFF),
-    onHeroVariant = Color(0xFFB8C4D6),
-    heroAccent = Mint400,
-    heroGradientEnd = Teal700,
-    iconTile = Color(0xFFE3F3F0),
-    onIconTile = Teal700,
-    divider = Color(0xFFE3E8EF),
+    hero = Color(0xFFFFF1DF),
+    onHero = Ink,
+    onHeroVariant = Cocoa,
+    heroAccent = Ember,
+    heroGradientEnd = Color(0xFFFFD1A5),
+    iconTile = Color(0xFFFFE7CF),
+    onIconTile = Citrus,
+    divider = Color(0xFFF2DFCF),
 )
 
 val DarkVaultColors = VaultColors(
@@ -63,14 +64,14 @@ val DarkVaultColors = VaultColors(
     warning = Color(0xFFFBBF24),
     warningContainer = Color(0xFF33270F),
     onWarningContainer = Color(0xFFFDE68A),
-    hero = Color(0xFF16263D),
-    onHero = Color(0xFFE8EDF4),
-    onHeroVariant = Color(0xFFB8C4D6),
-    heroAccent = Mint400,
-    heroGradientEnd = Color(0xFF0B3B39),
-    iconTile = Color(0xFF12302F),
-    onIconTile = Mint400,
-    divider = Color(0xFF223049),
+    hero = Color(0xFF392418),
+    onHero = Color(0xFFFFF4EC),
+    onHeroVariant = Color(0xFFE1C9B6),
+    heroAccent = Apricot,
+    heroGradientEnd = Color(0xFF593015),
+    iconTile = Color(0xFF512E15),
+    onIconTile = Apricot,
+    divider = Color(0xFF514036),
 )
 
 val LocalVaultColors = staticCompositionLocalOf { LightVaultColors }

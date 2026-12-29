@@ -8,6 +8,7 @@ import com.example.bvonixvault.data.vault.VaultRepository
 import com.example.bvonixvault.domain.model.BackupEntry
 import com.example.bvonixvault.domain.model.VaultDataState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,12 +18,14 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
+
+data class PinnedItem(val id: String, val title: String, val category: String, val icon: String, val note: Boolean)
 
 data class HomeUiState(
     val loading: Boolean = true,
     val errorMessage: String? = null,
     val selfTestPassed: Boolean? = null,
+    val pinned: List<PinnedItem> = emptyList(),
     val recordCount: Int = 0,
     val documentCount: Int = 0,
     val categoryCount: Int = 0,
@@ -54,6 +57,11 @@ class HomeViewModel @Inject constructor(
                 HomeUiState(
                     loading = false,
                     selfTestPassed = test,
+                    pinned = snapshot.records.filter { it.pinned }.sortedByDescending { it.updatedAt }.map { record ->
+                        val category = snapshot.category(record.categoryId)
+                        PinnedItem(record.id, record.title, category?.name.orEmpty(), category?.iconKey.orEmpty(),
+                            record.categoryId == com.example.bvonixvault.domain.model.DefaultCategoryIds.NOTES)
+                    },
                     recordCount = snapshot.records.size,
                     documentCount = snapshot.documents.size,
                     categoryCount = snapshot.categories.size,

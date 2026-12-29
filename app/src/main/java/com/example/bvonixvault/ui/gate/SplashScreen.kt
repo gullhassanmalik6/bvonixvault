@@ -1,6 +1,5 @@
 package com.example.bvonixvault.ui.gate
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,29 +9,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bvonixvault.ui.components.LogoTile
-import com.example.bvonixvault.ui.theme.Mint400
-import com.example.bvonixvault.ui.theme.Navy900
+import com.example.bvonixvault.ui.components.vaultBackdrop
 
-private val SplashTile = Color(0xFF16263D)
-private val SplashMuted = Color(0xFFB8C4D6)
-
-/** Shown while the app checks whether a vault exists on this device. Always dark. */
 @Composable
 fun SplashScreen(message: String = "Opening your vault\u2026") {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Navy900)
+            .vaultBackdrop()
             .safeDrawingPadding(),
     ) {
         Column(
@@ -42,16 +36,16 @@ fun SplashScreen(message: String = "Opening your vault\u2026") {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            LogoTile(size = 112.dp, container = SplashTile, tint = Color.White)
+            LogoTile(size = 112.dp, container = MaterialTheme.colorScheme.primaryContainer, tint = MaterialTheme.colorScheme.onBackground)
             Text(
                 text = "Bvonix Vault",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = "Your Data. Your Device. Your Control.",
-                color = SplashMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center,
             )
@@ -66,10 +60,10 @@ fun SplashScreen(message: String = "Opening your vault\u2026") {
         ) {
             LinearProgressIndicator(
                 modifier = Modifier.width(120.dp),
-                color = Mint400,
-                trackColor = SplashTile,
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primaryContainer,
             )
-            Text(text = message, color = SplashMuted, fontSize = 14.sp)
+            Text(text = message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
         }
     }
 }

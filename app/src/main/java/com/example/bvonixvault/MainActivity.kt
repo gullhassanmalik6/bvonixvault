@@ -7,13 +7,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bvonixvault.domain.model.VaultGate
 import com.example.bvonixvault.navigation.MainShell
@@ -68,6 +72,15 @@ private fun SecureVaultRoot(viewModel: AppGateViewModel) {
         onDispose { }
     }
     SecureVaultTheme(themeMode = themeMode) {
+        val light = MaterialTheme.colorScheme.background.luminance() > .5f
+        SideEffect {
+            (view.context as? ComponentActivity)?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+            }
+        }
         when (gate) {
             VaultGate.Loading -> SplashScreen()
             VaultGate.NeedsSetup -> SetupFlow(onRestoreChosen = viewModel::setRestoreAfterSetup)

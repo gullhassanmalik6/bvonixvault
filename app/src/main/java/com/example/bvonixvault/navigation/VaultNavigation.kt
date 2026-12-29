@@ -35,6 +35,7 @@ import com.example.bvonixvault.ui.backup.ImportExportScreen
 import com.example.bvonixvault.ui.backup.RestoreScreen
 import com.example.bvonixvault.ui.components.VaultIcon
 import com.example.bvonixvault.ui.components.VaultIcons
+import com.example.bvonixvault.ui.components.vaultBackdrop
 import com.example.bvonixvault.ui.gate.SecurityInfoKind
 import com.example.bvonixvault.ui.gate.SecurityInfoScreen
 import com.example.bvonixvault.ui.home.HomeActions
@@ -253,6 +254,10 @@ fun MainShell(
         entry<HomeRoute> {
             HomeScreen(
                 actions = HomeActions(
+                    onAddPassword = { navigator.navigate(RecordEditRoute(null, com.example.bvonixvault.domain.model.DefaultCategoryIds.PASSWORDS)) },
+                    onOpenMedia = { navigator.navigate(MediaRoute) },
+                    onOpenNote = { navigator.navigate(NoteEditorRoute(it)) },
+                    onOpenRecord = { navigator.navigate(RecordDetailRoute(it)) },
                     onLock = onLock,
                     onOpenVault = { navigator.navigate(VaultRoute) },
                     onOpenDocuments = { navigator.navigate(DocumentsRoute) },
@@ -402,34 +407,13 @@ fun MainShell(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.vaultBackdrop(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             if (!hidesBottomBar(navigationState.currentRoute())) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ) {
-                    topLevelDestinations.forEach { destination ->
-                        NavigationBarItem(
-                            selected = navigationState.topLevelRoute == destination.route,
-                            onClick = {
-                                if (navigationState.topLevelRoute == destination.route) {
-                                    navigator.switchTab(destination.route)
-                                } else {
-                                    navigator.navigate(destination.route)
-                                }
-                            },
-                            icon = { VaultIcon(destination.icon) },
-                            label = { Text(destination.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.vault.iconTile,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
-                    }
+                VaultNavigationBar(navigationState.topLevelRoute) { route ->
+                    if (navigationState.topLevelRoute == route) navigator.switchTab(route)
+                    else navigator.navigate(route)
                 }
             }
         },
@@ -439,5 +423,29 @@ fun MainShell(
             onBack = { navigator.goBack() },
             modifier = Modifier.padding(padding),
         )
+    }
+}
+
+@Composable
+internal fun VaultNavigationBar(active: NavKey, onSelect: (NavKey) -> Unit) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        topLevelDestinations.forEach { destination ->
+            NavigationBarItem(
+                selected = active == destination.route,
+                onClick = { onSelect(destination.route) },
+                icon = { VaultIcon(destination.icon) },
+                label = { Text(destination.label) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.vault.iconTile,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        }
     }
 }

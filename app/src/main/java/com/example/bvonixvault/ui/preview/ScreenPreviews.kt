@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -26,12 +25,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.bvonixvault.domain.model.BackupEntry
+import com.example.bvonixvault.domain.model.DefaultCategories
 import com.example.bvonixvault.domain.model.ThemeMode
-import com.example.bvonixvault.ui.components.ChipRow
-import com.example.bvonixvault.ui.components.DashedActionCard
+import com.example.bvonixvault.domain.model.VaultDataState
+import com.example.bvonixvault.domain.model.VaultSnapshot
+import com.example.bvonixvault.ui.backup.StatusCard
 import com.example.bvonixvault.ui.components.EmptyState
-import com.example.bvonixvault.ui.components.IconTile
-import com.example.bvonixvault.ui.components.InfoBanner
 import com.example.bvonixvault.ui.components.LogoTile
 import com.example.bvonixvault.ui.components.Page
 import com.example.bvonixvault.ui.components.SectionHeader
@@ -40,17 +40,23 @@ import com.example.bvonixvault.ui.components.StatusChip
 import com.example.bvonixvault.ui.components.Tone
 import com.example.bvonixvault.ui.components.VaultCard
 import com.example.bvonixvault.ui.components.VaultDivider
-import com.example.bvonixvault.ui.components.VaultFab
-import com.example.bvonixvault.ui.components.VaultFilterChip
 import com.example.bvonixvault.ui.components.VaultIcon
 import com.example.bvonixvault.ui.components.VaultIcons
 import com.example.bvonixvault.ui.components.VaultPrimaryButton
 import com.example.bvonixvault.ui.components.VaultSecondaryButton
 import com.example.bvonixvault.ui.components.VaultTextButton
+import com.example.bvonixvault.ui.components.vaultBackdrop
 import com.example.bvonixvault.ui.gate.OnboardingScreen
 import com.example.bvonixvault.ui.gate.SplashScreen
+import com.example.bvonixvault.ui.home.HomeActions
+import com.example.bvonixvault.ui.home.HomeContent
+import com.example.bvonixvault.ui.home.HomeHeader
+import com.example.bvonixvault.ui.home.HomeUiState
+import com.example.bvonixvault.ui.home.PinnedItem
 import com.example.bvonixvault.ui.theme.SecureVaultTheme
 import com.example.bvonixvault.ui.theme.vault
+import com.example.bvonixvault.ui.vault.VaultActions
+import com.example.bvonixvault.ui.vault.VaultContent
 
 /**
  * Android Studio Compose Previews for the main Bvonix Vault screens.
@@ -150,60 +156,21 @@ private fun HomeDarkPreview() {
 }
 
 @Composable
-private fun HomeLayoutPreview() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LogoTile(size = 36.dp)
-            Column(Modifier.weight(1f)) {
-                Text("Good evening", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Your vault", style = MaterialTheme.typography.titleLarge)
-            }
-            VaultSecondaryButton(text = "Lock", icon = VaultIcons.Lock, onClick = {}, modifier = Modifier.fillMaxWidth(0.28f))
-        }
-        VaultCard(
-            container = MaterialTheme.vault.hero,
-            borderColor = MaterialTheme.vault.hero,
-        ) {
-            Text("Security overview", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.vault.onHero)
-            Spacer(Modifier.height(8.dp))
-            Text("Vault encryption · On", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.vault.onHero)
-            Text("Auto-lock · After 5 minutes", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.vault.onHero)
-            Text("Screenshots · Blocked", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.vault.onHero)
-        }
-        InfoBanner(
-            tone = Tone.Primary,
-            title = "Your vault is empty",
-            text = "Add your first record, note or document. Everything you add is encrypted on this device.",
-            icon = VaultIcons.Vault,
-        )
-        VaultPrimaryButton(text = "Add your first record", onClick = {})
-        SectionHeader("Quick access")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PreviewQuickCard("Records", "0", VaultIcons.Grid, Modifier.weight(1f))
-            PreviewQuickCard("Photos", "0", VaultIcons.Image, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PreviewQuickCard("Notes", "0", VaultIcons.NoteLock, Modifier.weight(1f))
-            PreviewQuickCard("Backup", "None yet", VaultIcons.CloudUpload, Modifier.weight(1f))
-        }
+internal fun HomeLayoutPreview() {
+    val actions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    com.example.bvonixvault.ui.components.ScreenColumn(Modifier.vaultBackdrop()) {
+        HomeHeader(actions.onLock)
+        HomeContent(HomeUiState(loading = false, selfTestPassed = true, recordCount = 40,
+            documentCount = 8, categoryCount = 7, storageBytes = 1288490188L,
+            lastBackup = sampleBackup(), pinned = listOf(
+                PinnedItem("1", "Travel notes", "Private Notes", "notelock", true),
+                PinnedItem("2", "Reading list", "Private Notes", "notelock", true),
+                PinnedItem("3", "Project ideas", "Private Notes", "notelock", true),
+            )), actions)
     }
 }
 
-@Composable
-private fun PreviewQuickCard(title: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) {
-    VaultCard(modifier = modifier) {
-        IconTile(icon = icon)
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+private fun sampleBackup() = BackupEntry("sample", System.currentTimeMillis(), "Local", "sample", 4120000, true)
 
 @Preview(name = "My Vault · Light", showBackground = true, device = PHONE)
 @Composable
@@ -222,38 +189,10 @@ private fun VaultDarkPreview() {
 }
 
 @Composable
-private fun VaultLayoutPreview() {
-    Page(
-        title = "My Vault",
-        fab = { VaultFab("Add record", VaultIcons.Plus) {} },
-    ) {
-        VaultCard {
-            Text("Search your vault", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        ChipRow {
-            VaultFilterChip(label = "All", selected = true, onClick = {})
-            VaultFilterChip(label = "Recently updated", selected = false, onClick = {})
-            VaultFilterChip(label = "Most records", selected = false, onClick = {})
-            VaultFilterChip(label = "Custom", selected = false, onClick = {})
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PreviewCategoryCard("Passwords", "0 records", VaultIcons.Key, Modifier.weight(1f))
-            PreviewCategoryCard("Bank accounts", "0 records", VaultIcons.Vault, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PreviewCategoryCard("Documents", "0 files", VaultIcons.File, Modifier.weight(1f))
-            PreviewCategoryCard("Photos & Videos", "0 items", VaultIcons.Image, Modifier.weight(1f))
-        }
-        DashedActionCard(text = "Add new category", icon = VaultIcons.Plus, onClick = {})
-    }
-}
-
-@Composable
-private fun PreviewCategoryCard(title: String, count: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) {
-    VaultCard(modifier = modifier, contentPadding = PaddingValues(14.dp)) {
-        IconTile(icon = icon, size = 44.dp)
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(count, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun VaultLayoutPreview() {
+    val sample = VaultSnapshot.Empty.copy(categories = DefaultCategories.all)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().vaultBackdrop()) {
+        VaultContent(VaultDataState.Ready(sample), VaultActions({}, {}, {}, {}, {}, {}, {}, {}, {}), {})
     }
 }
 
@@ -278,25 +217,27 @@ private fun MediaEmptyPreview() {
 @Composable
 private fun BackupPreview() {
     SecureVaultTheme(themeMode = ThemeMode.Light) {
-        Page(title = "Backup") {
-            InfoBanner(
-                tone = Tone.Warning,
-                title = "Uninstalling deletes your vault",
-                text = "Make an encrypted backup file and keep it somewhere safe. Only that file can bring your data back.",
-            )
-            VaultPrimaryButton(text = "Create encrypted backup", icon = VaultIcons.CloudUpload, onClick = {})
-            VaultSecondaryButton(text = "Restore from backup", onClick = {})
-            VaultTextButton(text = "Import / Export", onClick = {})
-            SectionHeader("Last backup")
-            VaultCard {
-                Text("Not available yet", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "No backup has been made on this device.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        BackupLayoutPreview {}
+    }
+}
+
+@Composable
+internal fun BackupLayoutPreview(onAutomatic: (Boolean) -> Unit) {
+    Page(title = "Backup & Restore", modifier = Modifier.vaultBackdrop()) {
+        StatusCard(sampleBackup()) {
+            VaultPrimaryButton(text = "Back up now to Drive", onClick = {})
         }
+        SectionHeader("Google Drive")
+        VaultCard {
+            SettingRow("Connected", leading = VaultIcons.CloudUpload)
+            com.example.bvonixvault.ui.backup.DriveControls(
+                automatic = true, connected = true, busy = false,
+                selection = "40 of 40 records · 8 of 8 files · 4 MB", onSelect = {}, onAutomatic = onAutomatic,
+            )
+        }
+        SectionHeader("Local backup")
+        VaultPrimaryButton(text = "Create encrypted file", onClick = {})
+        VaultSecondaryButton(text = "Restore from a backup", onClick = {})
     }
 }
 

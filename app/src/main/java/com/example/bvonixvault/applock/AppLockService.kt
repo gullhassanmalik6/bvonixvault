@@ -21,12 +21,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.bvonix.vault.R
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Notices when one of the locked apps comes to the front and covers it.
@@ -152,7 +152,7 @@ class AppLockService : AccessibilityService() {
                 return super.dispatchKeyEvent(event)
             }
         }
-        root.setBackgroundColor(0xFF0F172A.toInt())
+        root.setBackgroundColor(0xFF191410.toInt())
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -176,7 +176,7 @@ class AppLockService : AccessibilityService() {
         column.addView(
             TextView(this).apply {
                 setText(R.string.app_lock_cover_body)
-                setTextColor(0xFFCBD5E1.toInt())
+                setTextColor(0xFFEBD5C4.toInt())
                 textSize = 15f
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, dp(24))

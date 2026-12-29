@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bvonixvault.domain.model.BackupEntry
-import com.example.bvonixvault.ui.components.IconTile
 import com.example.bvonixvault.ui.components.InfoBanner
 import com.example.bvonixvault.ui.components.Page
 import com.example.bvonixvault.ui.components.SectionHeader
@@ -43,6 +42,7 @@ import com.example.bvonixvault.ui.components.VaultSecondaryButton
 import com.example.bvonixvault.ui.components.backupFileName
 import com.example.bvonixvault.ui.components.formatDateTime
 import com.example.bvonixvault.ui.components.formatSize
+import com.example.bvonixvault.ui.theme.vault
 import com.example.bvonixvault.ui.vault.VaultDataBoundary
 import com.example.bvonixvault.ui.vault.countLabel
 
@@ -91,20 +91,11 @@ fun BackupScreen(
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
         VaultDataBoundary(state = vault, onRetry = viewModel::retryLoad) { snapshot ->
-            val last = snapshot.backups.firstOrNull()
-            StatusCard(last)
+            DriveBackupSection(snapshot = snapshot, onOpenRestore = onOpenRestore, viewModel = driveViewModel)
+            SectionHeader("Local backup")
             VaultCard {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconTile(VaultIcons.CloudUpload)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Encrypted backup file", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "You choose where the file goes and set its passphrase.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                Text("Choose a location and protect the file with a separate passphrase.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val media = snapshot.documents.filter { it.isMedia }
                 if (media.isNotEmpty()) {
                     IncludeMediaRow(
@@ -115,7 +106,7 @@ fun BackupScreen(
                     )
                 }
                 VaultPrimaryButton(
-                    text = "Create backup",
+                    text = "Create encrypted file",
                     icon = VaultIcons.Download,
                     enabled = !busy,
                     onClick = { askPassphrase = true },
@@ -140,7 +131,6 @@ fun BackupScreen(
                     "and your master password can't bring it back. A backup file kept outside the app is the only way to " +
                     "get your records back. On a fresh install, choose \u201cI already have a backup\u201d.",
             )
-            DriveBackupSection(snapshot = snapshot, onOpenRestore = onOpenRestore, viewModel = driveViewModel)
             SectionHeader("Backup history")
             if (snapshot.backups.isEmpty()) {
                 Text(
@@ -180,7 +170,7 @@ fun BackupScreen(
     }
 }
 
-/** The opt-in for putting photos and videos into an encrypted backup. Off unless the user ticks it. */
+/** The opt-in for putting photos and videos into an encrypted backup. The user can exclude media before creating the file. */
 @Composable
 internal fun IncludeMediaRow(checked: Boolean, onToggle: () -> Unit, count: Int, bytes: Long) {
     Row(
@@ -203,21 +193,27 @@ internal fun IncludeMediaRow(checked: Boolean, onToggle: () -> Unit, count: Int,
 }
 
 @Composable
-private fun StatusCard(last: BackupEntry?) {
-    if (last == null) {
-        InfoBanner(
-            tone = Tone.Warning,
-            title = "No backup yet",
-            text = "If this phone is lost or reset, your vault can't be recovered without a backup.",
-            icon = VaultIcons.Warning,
-        )
-    } else {
-        InfoBanner(
-            tone = if (last.verified) Tone.Success else Tone.Warning,
-            title = if (last.verified) "Last backup checked" else "Last backup not checked",
-            text = "${formatDateTime(last.createdAt)} \u00b7 ${last.fileName}",
-            icon = if (last.verified) VaultIcons.CheckCircle else VaultIcons.Warning,
-        )
+internal fun StatusCard(last: BackupEntry?, action: @Composable () -> Unit) {
+    val palette = MaterialTheme.vault
+    VaultCard(container = palette.hero, borderColor = palette.heroGradientEnd) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            VaultIcon(when (last?.verified) {
+                true -> VaultIcons.CloudCheck
+                false -> VaultIcons.Warning
+                null -> VaultIcons.CloudUpload
+            }, tint = palette.heroAccent, size = 50.dp)
+            Text(when (last?.verified) {
+                true -> "Backup verified"
+                false -> "Backup not verified"
+                null -> "No backup yet"
+            }, style = MaterialTheme.typography.titleLarge, color = palette.onHero)
+            Text(if (last == null) "Keep an encrypted copy outside the app so you can restore it if this phone is lost."
+                else formatDateTime(last.createdAt) + " · " + formatSize(last.sizeBytes),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium, color = palette.onHeroVariant)
+        }
+        action()
     }
 }
 

@@ -58,13 +58,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -110,11 +111,11 @@ fun IconTile(
             .background(container),
         contentAlignment = Alignment.Center,
     ) {
-        VaultIcon(icon = icon, tint = tint, size = size * 0.5f)
+        VaultIcon(icon = icon, tint = tint, size = size * 0.59f)
     }
 }
 
-/** The shield-and-keyhole logo on a rounded tile. */
+/** The Bvonix shield logo on a rounded tile. */
 @Composable
 fun LogoTile(
     modifier: Modifier = Modifier,
@@ -129,7 +130,7 @@ fun LogoTile(
             .background(container),
         contentAlignment = Alignment.Center,
     ) {
-        VaultIcon(icon = VaultIcons.LogoMark, tint = tint, size = size * 0.62f)
+        VaultIcon(icon = VaultIcons.Brand, tint = tint, size = size * 0.78f)
     }
 }
 
@@ -156,9 +157,9 @@ fun VaultTopBar(
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
@@ -194,13 +195,21 @@ fun VaultPrimaryButton(
     loading: Boolean = false,
     icon: ImageVector? = null,
 ) {
+    val shape = MaterialTheme.shapes.medium
     Button(
         onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = Color(0xFF301600),
+        ),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp),
+            .heightIn(min = 52.dp)
+            .then(if (enabled && !loading) Modifier.background(
+                Brush.linearGradient(listOf(Color(0xFFFFAF25), Color(0xFFFF7916))), shape,
+            ) else Modifier),
         enabled = enabled && !loading,
-        shape = MaterialTheme.shapes.small,
+        shape = shape,
     ) {
         if (loading) {
             CircularProgressIndicator(
@@ -422,7 +431,7 @@ fun VaultCard(
             shape = shape,
             color = container,
             border = border,
-            shadowElevation = 1.dp,
+            shadowElevation = 2.dp,
         ) {
             Column(
                 modifier = Modifier.padding(contentPadding),
@@ -436,7 +445,7 @@ fun VaultCard(
             shape = shape,
             color = container,
             border = border,
-            shadowElevation = 1.dp,
+            shadowElevation = 2.dp,
         ) {
             Column(
                 modifier = Modifier.padding(contentPadding),
@@ -560,10 +569,10 @@ fun SettingRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (leading != null) {
-            VaultIcon(leading, tint = MaterialTheme.colorScheme.primary)
+            IconTile(leading, size = 38.dp)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = titleColor)
             if (subtitle != null) {
                 Text(
                     subtitle,
