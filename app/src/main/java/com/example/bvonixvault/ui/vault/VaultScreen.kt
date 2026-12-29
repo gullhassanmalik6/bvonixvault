@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -121,11 +123,13 @@ internal fun VaultContent(state: VaultDataState, actions: VaultActions, retry: (
                     CategoryView.entries.forEach { option ->
                         val active = view == option
                         Box(Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
-                            .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                            .then(if (active) Modifier.background(Brush.horizontalGradient(
+                                listOf(Color(0xFFFFAB24), Color(0xFFFF7916)),
+                            )) else Modifier)
                             .selectable(active, role = Role.Tab, onClick = { view = option })
                             .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                             Text(option.label, style = MaterialTheme.typography.labelLarge,
-                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                                color = if (active) Color(0xFF301600) else MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }

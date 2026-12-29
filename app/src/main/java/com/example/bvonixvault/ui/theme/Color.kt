@@ -12,7 +12,8 @@ val Ink = Color(0xFF201915)
 val Espresso = Color(0xFF191410)
 val Cocoa = Color(0xFF675549)
 val Cream = Color(0xFFFFF8F2)
-val Ember = Color(0xFFAB4100)
+val Ember = Color(0xFFBA4400)
+val Citrus = Color(0xFFD34E00)
 val Tangerine = Color(0xFFFF850D)
 val Apricot = Color(0xFFFFB475)
 
@@ -52,7 +53,7 @@ val LightVaultColors = VaultColors(
     heroAccent = Ember,
     heroGradientEnd = Color(0xFFFFD1A5),
     iconTile = Color(0xFFFFE7CF),
-    onIconTile = Ember,
+    onIconTile = Citrus,
     divider = Color(0xFFF2DFCF),
 )
 

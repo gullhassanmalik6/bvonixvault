@@ -27,6 +27,7 @@ fun formatDateTime(millis: Long): String {
 
 /** "148 MB", "1.2 MB", "640 KB", "12 bytes" */
 fun formatSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f GB", bytes / (1024.0 * 1024 * 1024))
     bytes >= 10L * 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
     bytes >= 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
     bytes >= 1024 -> "${bytes / 1024} KB"

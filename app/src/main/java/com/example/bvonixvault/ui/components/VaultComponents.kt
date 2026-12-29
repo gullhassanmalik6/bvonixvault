@@ -111,7 +111,7 @@ fun IconTile(
             .background(container),
         contentAlignment = Alignment.Center,
     ) {
-        VaultIcon(icon = icon, tint = tint, size = size * 0.5f)
+        VaultIcon(icon = icon, tint = tint, size = size * 0.59f)
     }
 }
 

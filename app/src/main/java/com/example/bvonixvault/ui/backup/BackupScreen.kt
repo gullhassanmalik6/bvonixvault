@@ -202,7 +202,7 @@ internal fun StatusCard(last: BackupEntry?, action: @Composable () -> Unit) {
                 true -> VaultIcons.CloudCheck
                 false -> VaultIcons.Warning
                 null -> VaultIcons.CloudUpload
-            }, tint = palette.heroAccent, size = 44.dp)
+            }, tint = palette.heroAccent, size = 50.dp)
             Text(when (last?.verified) {
                 true -> "Backup verified"
                 false -> "Backup not verified"

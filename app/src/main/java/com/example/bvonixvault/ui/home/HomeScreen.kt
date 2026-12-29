@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.bvonixvault.ui.components.ErrorState
@@ -94,7 +95,7 @@ internal fun HomeHeader(onLock: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        VaultIcon(VaultIcons.Brand, tint = MaterialTheme.colorScheme.primary, size = 38.dp)
+        VaultIcon(VaultIcons.Brand, tint = MaterialTheme.vault.onIconTile, size = 38.dp)
         Text("Bvonix Vault", style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f).semantics { heading() })
         IconButton(onClick = onLock, modifier = Modifier.background(MaterialTheme.colorScheme.surface, CircleShape)) {
@@ -124,7 +125,7 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
             }, style = MaterialTheme.typography.labelLarge, color = colors.onHero)
         }
         Text(if (total == 1) "1 item" else "$total items", Modifier.fillMaxWidth(.61f),
-            style = MaterialTheme.typography.headlineMedium, color = colors.onHero)
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, lineHeight = 38.sp), color = colors.onHero)
         Text(formatSize(state.storageBytes) + " stored", Modifier.fillMaxWidth(.61f),
             style = MaterialTheme.typography.bodyMedium, color = colors.onHero)
     }
@@ -140,7 +141,7 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
         Triple("Note", VaultIcons.Edit, { actions.onOpenNote(null) }),
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth < 310.dp * LocalDensity.current.fontScale) 2 else 4
+        val columns = if (maxWidth < 324.dp * LocalDensity.current.fontScale) 2 else 4
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             shortcuts.chunked(columns).forEach { group ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,7 +154,7 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
                                 .background(colors.iconTile, MaterialTheme.shapes.small), Alignment.Center) {
                                 VaultIcon(icon, tint = colors.onIconTile, size = 28.dp)
                             }
-                            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), textAlign = TextAlign.Center)
                         }
                     }
                 }

@@ -38,7 +38,15 @@ class DesignOneTest {
     }
 
     private fun capture(name: String) {
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        rule.waitForIdle()
+        // The first redraw can exceed PixelCopy’s timeout on a cold emulator.
+        val image = try {
+            rule.onRoot().captureToImage()
+        } catch (_: ComposeTimeoutException) {
+            rule.waitForIdle()
+            rule.onRoot().captureToImage()
+        }
+        val bitmap = image.asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.filesDir, "$name.png").outputStream().use {
             check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
