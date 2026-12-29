@@ -47,6 +47,16 @@ keep it somewhere safe.
   photos/videos from your gallery to move into the vault, and optionally
   remove the originals afterwards (Android asks you to confirm any deletion).
   Media is copied into the encrypted vault on the same device; imported files may be included in automatic backups if you enable them.
+- **Accessibility service (optional, "Lock other apps")** — if you turn this
+  feature on, the service receives window-change events only, so the app can
+  notice the name (package) of the app that comes to the front and ask for
+  your fingerprint, phone lock or master password before an app you chose to
+  lock is used. The service is configured so it **cannot read screen content**
+  (`canRetrieveWindowContent` is off), it does not record a history of apps
+  you open (the most recent app name is held in memory only, for the
+  "check that it works" status), and nothing is shared with anyone. You can
+  turn the service off at any time in Android's Accessibility settings.
+
 ## Data collection and sharing
 
 Bvonix Vault does not collect, sell, or share personal data, and we never

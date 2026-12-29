@@ -41,6 +41,17 @@ Keystore.
 • Android cloud backup of vault data is disabled, so your vault is not copied
   to a cloud account behind your back
 
+**Lock other apps (optional)**
+Choose apps — for example your gallery — that must ask for your fingerprint,
+phone lock or master password before they open. To notice when a locked app
+comes to the front, Bvonix Vault uses an Android Accessibility service. It
+only sees the name of the app in front; it cannot read your screen, what you
+type, or the contents of other apps, and nothing about your app usage is
+recorded or sent anywhere — app lock itself never uses the internet. This
+keeps casual snoopers out; it does not
+encrypt the other apps' files, and someone who controls your unlocked phone
+could turn the service off.
+
 **Backups you control**
 Create an encrypted backup file and keep it wherever you like, then restore it
 on a fresh install. If you prefer, you can also keep that encrypted backup in
@@ -57,7 +68,7 @@ Keep your recovery key somewhere safe.
 ## Category / tags
 
 - Category: **Tools** (alternative: Productivity)
-- Tags: password manager, vault, privacy, encryption
+- Tags: password manager, vault, privacy, encryption, app lock
 - Contains ads: **No**
 - In-app purchases: **No**
 
@@ -69,7 +80,10 @@ Keep your recovery key somewhere safe.
     Google Drive backup the user starts or enables, which sends an encrypted
     backup file to the user's own Google Drive account (app-private folder) —
     user-directed storage, not collection by, or sharing with, us. Exports
-    likewise happen only when the user explicitly saves/shares a file. (If Play's form treats the user-directed Drive
+    likewise happen only when the user explicitly saves/shares a file. The
+    optional Accessibility service reads the foreground app's package name
+    on-device only, holds the most recent one in memory for a status line,
+    and transmits nothing. (If Play's form treats the user-directed Drive
     upload as a transfer to declare, declare exactly that — an encrypted
     backup sent to the user's own cloud storage — rather than claiming no
     data ever leaves the device.)
@@ -88,7 +102,30 @@ Keep your recovery key somewhere safe.
 
 ## Permissions declarations (Play Console)
 
-**Photo and video permissions** (`READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO`):
+1. **AccessibilityService API declaration** (required, app is NOT an
+   accessibility tool — `isAccessibilityTool` is explicitly `false`):
+   - Core feature: optional "Lock other apps" — when a user-chosen app comes
+     to the front, show a lock cover and require fingerprint / device
+     credential / master password.
+   - Why Accessibility API: it is the only Android API that reliably notifies
+     an app in real time when another app's window comes to the foreground;
+     Usage Access polling is delayed and unreliable for a lock screen, and
+     would still need an overlay permission.
+   - Data accessed: foreground app package name from
+     `TYPE_WINDOW_STATE_CHANGED` events only.
+     `canRetrieveWindowContent=false`; no screen content, no text, no
+     keystrokes. No recording of history (last-seen package kept in memory
+     only); the Accessibility service transmits nothing and shares nothing
+     (app lock itself never uses the internet).
+   - Prominent disclosure + consent: in-app banner on the App lock screen
+     plus an explicit consent dialog ("Before you turn on app lock") with
+     "I understand, continue" / "Not now" before opening Accessibility
+     settings. The use is also documented in the full description above.
+   - Demo video: **TODO(Gul)** — record a short video showing: opening the
+     app, the disclosure/consent dialog, enabling the service in Android
+     Accessibility settings, locking an app, and the lock prompt appearing.
+     Play asks for this link in the declaration form.
+2. **Photo and video permissions** (`READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO`):
    Play restricts broad media access. Justification: core feature is moving
    photos/videos from the gallery into the encrypted vault and optionally
    deleting the originals, which needs to enumerate the gallery and request
@@ -115,7 +152,8 @@ Keep your recovery key somewhere safe.
   Families policy obligations). Not designed for children.
 - App access: reviewers need to get past the master-password gate — provide
   instructions in "App access" (e.g. "Create any master password on first
-  launch; no account is required. An optional Google Drive backup under Backup & Restore asks you
+  launch; no account is required. App lock is optional under Settings → Lock
+  other apps. An optional Google Drive backup under Backup & Restore asks you
   to sign in with your own Google account — that feature is optional and the
   vault works fully without it.") No test credentials exist because there is
   no account system of ours; the only sign-in is the optional Google sign-in

@@ -358,8 +358,44 @@ private fun SecurityPreview() {
             VaultCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
                 SettingRow(title = "Fingerprint unlock", subtitle = "Off. Unlock with your fingerprint.", leading = VaultIcons.Fingerprint, trailing = { StatusChip(text = "Off") })
                 VaultDivider()
+                SettingRow(title = "Lock other apps", subtitle = "Ask before gallery and other apps open", leading = VaultIcons.Lock)
+                VaultDivider()
                 SettingRow(title = "Recovery key", subtitle = "Not made yet", leading = VaultIcons.Shield, trailing = { StatusChip(text = "Off") })
             }
+        }
+    }
+}
+
+@Preview(name = "App lock cover", showBackground = true, device = PHONE)
+@Composable
+private fun AppLockCoverPreview() {
+    SecureVaultTheme(themeMode = ThemeMode.Dark) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                VaultIcon(VaultIcons.Image, size = 36.dp)
+            }
+            Text("Gallery is locked", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Bvonix Vault is keeping this app closed until you prove it's you.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            VaultPrimaryButton(text = "Unlock with fingerprint or phone lock", icon = VaultIcons.Fingerprint, onClick = {})
+            VaultSecondaryButton(text = "Unlock with master password", onClick = {})
+            VaultTextButton(text = "Go to home screen", onClick = {})
         }
     }
 }

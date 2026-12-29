@@ -48,10 +48,11 @@ android {
         }
     }
 
+    packaging { jniLibs { useLegacyPackaging = true } }
     buildTypes {
         release {
             optimization {
-                enable = true
+                enable = false
             }
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")

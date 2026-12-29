@@ -39,6 +39,7 @@ import com.example.bvonixvault.ui.gate.SecurityInfoKind
 import com.example.bvonixvault.ui.gate.SecurityInfoScreen
 import com.example.bvonixvault.ui.home.HomeActions
 import com.example.bvonixvault.ui.home.HomeScreen
+import com.example.bvonixvault.ui.settings.AppLockScreen
 import com.example.bvonixvault.ui.settings.SecuritySettingsScreen
 import com.example.bvonixvault.ui.settings.SettingsActions
 import com.example.bvonixvault.ui.settings.SettingsScreen
@@ -115,6 +116,9 @@ data object SecurityRoute : NavKey
 
 @Serializable
 data object StorageRoute : NavKey
+
+@Serializable
+data object AppLockRoute : NavKey
 
 @Serializable
 data class SecurityInfoRoute(val privacy: Boolean) : NavKey
@@ -376,7 +380,11 @@ fun MainShell(
             SecuritySettingsScreen(
                 onBack = back,
                 onOpenSecurityInfo = { navigator.navigate(SecurityInfoRoute(privacy = false)) },
+                onOpenAppLock = { navigator.navigate(AppLockRoute) },
             )
+        }
+        entry<AppLockRoute> {
+            AppLockScreen(onBack = back)
         }
         entry<StorageRoute> {
             StorageSettingsScreen(
